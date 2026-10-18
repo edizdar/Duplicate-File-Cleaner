@@ -1,0 +1,142 @@
+<UserControl x:Class="DuplicateSlayer.App.Views.ImageCompareView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,8" MaxWidth="900">
+
+                <!-- Header Banner -->
+                <Border Style="{DynamicResource DsCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="🖼️ Resim &amp; Fotoğraf Karşılaştırma" 
+                                   Style="{DynamicResource DsTitleText}" FontSize="20"/>
+                        <TextBlock Text="Pikselleri, renk dağılımını (pHash/dHash) ve SSIM yapısal benzerliğini analiz ederek döndürülmüş, yeniden boyutlandırılmış veya formatı değiştirilmiş benzer fotoğrafları bulur."
+                                   Style="{DynamicResource DsSubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Folder Selection -->
+                <Border Style="{DynamicResource DsCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="📂 Taranacak Resim Klasörleri" 
+                                       Style="{DynamicResource DsSubtitleText}" FontWeight="SemiBold"/>
+                            <ui:Button Grid.Column="1" Content="📥 İndirilenler Ekle" Appearance="Secondary"
+                                       Padding="10,4" Margin="4,0" CornerRadius="6"
+                                       Command="{Binding AddDownloadsFolderCommand}"/>
+                            <ui:Button Grid.Column="2" Content="+ Klasör Ekle" Appearance="Primary"
+                                       Padding="12,4" Margin="4,0" CornerRadius="6"
+                                       Command="{Binding AddFolderCommand}"/>
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding SearchPaths}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource DsSurface1Brush}" 
+                                            CornerRadius="6" Padding="10,6" Margin="0,3">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="🖼️" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding}" 
+                                                       Foreground="{DynamicResource DsTextBrush}" VerticalAlignment="Center"/>
+                                            <ui:Button Grid.Column="2" Content="✕" Appearance="Secondary"
+                                                       Padding="6,2" CornerRadius="4"
+                                                       Command="{Binding DataContext.RemoveFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                       CommandParameter="{Binding}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Comparison Settings -->
+                <Border Style="{DynamicResource DsCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="⚙️ Görsel Benzerlik Hassasiyeti" 
+                                   Style="{DynamicResource DsSubtitleText}" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                        <!-- Similarity Slider -->
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="80"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Benzerlik Eşiği (Perceptual Match)" Foreground="{DynamicResource DsTextBrush}"/>
+                                <TextBlock Text="Daha düşük eşik daha fazla benzer fotoğraf bulur; daha yüksek eşik yalnızca neredeyse aynıları eşleştirir."
+                                           Style="{DynamicResource DsBodyText}" FontSize="11"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" 
+                                       Text="{Binding SimilarityThreshold, StringFormat='{}{0:F0}%'}"
+                                       Style="{DynamicResource DsStatValue}" FontSize="20"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+                        <Slider Value="{Binding SimilarityThreshold}" Minimum="50" Maximum="100"
+                                TickFrequency="5" IsSnapToTickEnabled="True" Margin="0,4,0,16"/>
+
+                        <!-- Advanced Options -->
+                        <CheckBox Content="SSIM (Yapısal Benzerlik Doğrulaması) Kullan - En yüksek doğruluk"
+                                  IsChecked="{Binding UseSsimHighAccuracy}" Margin="0,4"/>
+                        <CheckBox Content="EXIF Çekim Tarihini Karşılaştır (Toleranslı)"
+                                  IsChecked="{Binding MatchExifDate}" Margin="0,4"/>
+                        <CheckBox Content="Yatay/Dikey Döndürülmüş Resimleri Eşleştir"
+                                  IsChecked="{Binding IncludeRotatedFlipped}" Margin="0,4"/>
+                        <CheckBox Content="Çözünürlük Farkı Olanları (Küçültülmüş/Büyütülmüş) Eşleştir"
+                                  IsChecked="{Binding MatchResolution}" Margin="0,4"/>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Bottom Action Bar -->
+        <Border Grid.Row="1" 
+                Background="{DynamicResource DsMantleBrush}"
+                Padding="16,12"
+                BorderBrush="{DynamicResource DsSurface0Brush}"
+                BorderThickness="0,1,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding CurrentStatus}" Foreground="{DynamicResource DsTextBrush}" FontSize="12"/>
+                    <ProgressBar Value="{Binding ScanProgress}" Minimum="0" Maximum="100" Height="4" Margin="0,4,16,0"
+                                 Visibility="{Binding IsScanning, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                </StackPanel>
+
+                <ui:Button Grid.Column="1" Content="⛔ İptal" Appearance="Danger"
+                           Padding="16,8" Margin="8,0" CornerRadius="6"
+                           Command="{Binding CancelScanCommand}"
+                           Visibility="{Binding IsScanning, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                <ui:Button Grid.Column="2" Content="🖼️ Resim Taramasını Başlat"
+                           Appearance="Primary" Padding="24,10"
+                           FontSize="14" FontWeight="SemiBold" CornerRadius="8"
+                           Command="{Binding StartImageScanCommand}"
+                           IsEnabled="{Binding IsScanning, Converter={StaticResource InverseBooleanConverter}}"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

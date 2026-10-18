@@ -1,0 +1,75 @@
+<UserControl x:Class="DuplicateSlayer.App.Views.SchedulerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Style="{DynamicResource DsCard}" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="⏰ Zamanlanmış Otomatik Taramalar" Style="{DynamicResource DsTitleText}" FontSize="20"/>
+                <TextBlock Text="Belirlediğiniz zaman aralıklarında (Günlük, Haftalık, Aylık) taramayı sessizce arka planda çalıştırır ve sonuçları kaydeder."
+                           Style="{DynamicResource DsSubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding SchedulerStatus}" Foreground="{DynamicResource DsGreenBrush}" FontWeight="SemiBold" Margin="0,8,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Add New Task Form -->
+        <Border Grid.Row="1" Style="{DynamicResource DsCard}" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="180"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ui:TextBox Text="{Binding NewTaskName}" PlaceholderText="Yeni görev adı girin (örn. Haftalık D Sürücüsü)..." Padding="8,6" Margin="0,0,8,0"/>
+                <ComboBox Grid.Column="1" ItemsSource="{Binding AvailableFrequencies}" SelectedItem="{Binding SelectedFrequency}" Margin="0,0,8,0"/>
+                <ui:Button Grid.Column="2" Content="+ Görevi Zamanla" Appearance="Primary" Padding="16,6"
+                           Command="{Binding AddTaskCommand}"/>
+            </Grid>
+        </Border>
+
+        <!-- Tasks Table -->
+        <Border Grid.Row="2" Style="{DynamicResource DsCard}" Padding="12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="📋 Kayıtlı Zamanlanmış Görevler" Style="{DynamicResource DsSubtitleText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Tasks}" AutoGenerateColumns="False" IsReadOnly="True"
+                          Background="{DynamicResource DsSurface0Brush}" Foreground="{DynamicResource DsTextBrush}"
+                          BorderThickness="0" GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="{DynamicResource DsSurface1Brush}">
+                    <DataGrid.Columns>
+                        <DataGridCheckBoxColumn Header="Etkin" Binding="{Binding IsEnabled}" Width="60"/>
+                        <DataGridTextColumn Header="Görev Adı" Binding="{Binding Name}" Width="*"/>
+                        <DataGridTextColumn Header="Sıklık" Binding="{Binding Frequency}" Width="120"/>
+                        <DataGridTextColumn Header="Sonuç / Durum" Binding="{Binding LastRunSummary}" Width="250"/>
+                        <DataGridTemplateColumn Header="İşlemler" Width="140">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:Button Content="▶ Çalıştır" Appearance="Secondary" Padding="6,2" Margin="2,0"
+                                                   Command="{Binding DataContext.RunTaskNowCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                   CommandParameter="{Binding}"/>
+                                        <ui:Button Content="🗑️" Appearance="Danger" Padding="6,2" Margin="2,0"
+                                                   Command="{Binding DataContext.RemoveTaskCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                   CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

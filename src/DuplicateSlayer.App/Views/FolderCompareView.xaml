@@ -1,0 +1,139 @@
+<UserControl x:Class="DuplicateSlayer.App.Views.FolderCompareView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Folder Pickers -->
+        <Border Grid.Row="0" Style="{DynamicResource DsCard}" Margin="0,0,0,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="40"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Folder A -->
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="📁 1. Klasör (Kaynak A)" 
+                               Foreground="{DynamicResource DsBlueBrush}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBox Text="{Binding FolderAPath}" PlaceholderText="1. Klasörü seçin..." Padding="8,6"/>
+                        <ui:Button Grid.Column="1" Content="Gözat" Appearance="Secondary" Margin="6,0,0,0"
+                                   Command="{Binding SelectFolderACommand}"/>
+                    </Grid>
+                </StackPanel>
+
+                <!-- VS -->
+                <TextBlock Grid.Column="1" Text="VS" 
+                           Foreground="{DynamicResource DsOverlay1Brush}" FontWeight="Bold"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                <!-- Folder B -->
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="📁 2. Klasör (Hedef B)" 
+                               Foreground="{DynamicResource DsMauveBrush}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBox Text="{Binding FolderBPath}" PlaceholderText="2. Klasörü seçin..." Padding="8,6"/>
+                        <ui:Button Grid.Column="1" Content="Gözat" Appearance="Secondary" Margin="6,0,0,0"
+                                   Command="{Binding SelectFolderBCommand}"/>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Stats Counter -->
+        <Border Grid.Row="1" Style="{DynamicResource DsCard}" Margin="0,0,0,8">
+            <UniformGrid Rows="1" Columns="4">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="Tam Eşleşen Kopya" Style="{DynamicResource DsBodyText}"/>
+                    <TextBlock Text="{Binding IdenticalCount}" Style="{DynamicResource DsStatValue}" 
+                               Foreground="{DynamicResource DsGreenBrush}" HorizontalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="Yalnızca A'da Var" Style="{DynamicResource DsBodyText}"/>
+                    <TextBlock Text="{Binding UniqueToACount}" Style="{DynamicResource DsStatValue}" 
+                               Foreground="{DynamicResource DsBlueBrush}" HorizontalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="Yalnızca B'de Var" Style="{DynamicResource DsBodyText}"/>
+                    <TextBlock Text="{Binding UniqueToBCount}" Style="{DynamicResource DsStatValue}" 
+                               Foreground="{DynamicResource DsMauveBrush}" HorizontalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="İçerik/Boyut Farklı" Style="{DynamicResource DsBodyText}"/>
+                    <TextBlock Text="{Binding DifferentContentCount}" Style="{DynamicResource DsStatValue}" 
+                               Foreground="{DynamicResource DsYellowBrush}" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </UniformGrid>
+        </Border>
+
+        <!-- Results Table -->
+        <Border Grid.Row="2" Style="{DynamicResource DsCard}" Padding="0" Margin="0,0,0,8">
+            <DataGrid ItemsSource="{Binding ComparisonResults}" 
+                      AutoGenerateColumns="False" 
+                      IsReadOnly="True"
+                      Background="{DynamicResource DsSurface0Brush}"
+                      Foreground="{DynamicResource DsTextBrush}"
+                      BorderThickness="0"
+                      GridLinesVisibility="Horizontal"
+                      HorizontalGridLinesBrush="{DynamicResource DsSurface1Brush}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Durum" Binding="{Binding Status}" Width="180">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="Padding" Value="8,4"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="Bağıl Dosya Yolu" Binding="{Binding RelativePath}" Width="*"/>
+                    <DataGridTextColumn Header="Boyut" Binding="{Binding FormattedSize}" Width="120"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <!-- Bottom Bar -->
+        <Border Grid.Row="3" Background="{DynamicResource DsMantleBrush}" Padding="16,10"
+                BorderBrush="{DynamicResource DsSurface0Brush}" BorderThickness="0,1,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding CurrentStatus}" Foreground="{DynamicResource DsTextBrush}" FontSize="12"/>
+                    <ProgressBar Value="{Binding CompareProgress}" Minimum="0" Maximum="100" Height="4" Margin="0,4,16,0"
+                                 Visibility="{Binding IsComparing, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                </StackPanel>
+
+                <ui:Button Grid.Column="1" Content="⛔ İptal" Appearance="Danger" Margin="6,0"
+                           Command="{Binding CancelCompareCommand}"
+                           Visibility="{Binding IsComparing, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                <ui:Button Grid.Column="2" Content="🔄 Klasörleri Karşılaştır" Appearance="Primary"
+                           Padding="20,10" FontWeight="SemiBold" CornerRadius="6"
+                           Command="{Binding StartCompareCommand}"
+                           IsEnabled="{Binding IsComparing, Converter={StaticResource InverseBooleanConverter}}"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

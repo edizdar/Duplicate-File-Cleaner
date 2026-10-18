@@ -1,0 +1,154 @@
+<UserControl x:Class="DuplicateSlayer.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,8" MaxWidth="800">
+
+            <!-- Appearance -->
+            <Border Style="{DynamicResource DsCard}" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="🎨 Görünüm" Style="{DynamicResource DsSubtitleText}"
+                               FontWeight="SemiBold" FontSize="16" Margin="0,0,0,12"/>
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Koyu Tema" Foreground="{DynamicResource DsTextBrush}" VerticalAlignment="Center"/>
+                        <ToggleButton Grid.Column="1" IsChecked="{Binding IsDarkTheme}"/>
+                    </Grid>
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="200"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Dil" Foreground="{DynamicResource DsTextBrush}" VerticalAlignment="Center"/>
+                        <ComboBox Grid.Column="1" 
+                                  ItemsSource="{Binding AvailableLanguages}"
+                                  SelectedItem="{Binding SelectedLanguage}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Performance -->
+            <Border Style="{DynamicResource DsCard}" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="⚡ Performans" Style="{DynamicResource DsSubtitleText}"
+                               FontWeight="SemiBold" FontSize="16" Margin="0,0,0,12"/>
+                    <StackPanel Margin="0,4">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="60"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Paralel İş Parçacığı Sayısı" 
+                                       Foreground="{DynamicResource DsTextBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding MaxParallelism}"
+                                       Foreground="{DynamicResource DsBlueBrush}" 
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+                        <Slider Value="{Binding MaxParallelism}" Minimum="1" Maximum="32"
+                                TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,4"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- File Operations -->
+            <Border Style="{DynamicResource DsCard}" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="📁 Dosya İşlemleri" Style="{DynamicResource DsSubtitleText}"
+                               FontWeight="SemiBold" FontSize="16" Margin="0,0,0,12"/>
+                    <CheckBox Content="Silmeden önce çöp kutusuna gönder"
+                              IsChecked="{Binding SendToRecycleBin}" Margin="0,4"/>
+                    <CheckBox Content="Silmeden önce onay iste"
+                              IsChecked="{Binding ConfirmBeforeDelete}" Margin="0,4"/>
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBox Text="{Binding DefaultMoveFolder}" IsReadOnly="True"
+                                 Padding="8,6"
+                                 PlaceholderText="Varsayılan taşıma klasörü..."/>
+                        <ui:Button Grid.Column="1" Content="Gözat" Appearance="Secondary"
+                                   Padding="12,6" Margin="8,0,0,0" CornerRadius="6"
+                                   Command="{Binding SelectMoveFolderCommand}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Notifications -->
+            <Border Style="{DynamicResource DsCard}" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="🔔 Bildirimler" Style="{DynamicResource DsSubtitleText}"
+                               FontWeight="SemiBold" FontSize="16" Margin="0,0,0,12"/>
+                    <CheckBox Content="Windows bildirimlerini etkinleştir"
+                              IsChecked="{Binding EnableNotifications}" Margin="0,4"/>
+                    <CheckBox Content="Gerçek zamanlı dosya izlemeyi etkinleştir"
+                              IsChecked="{Binding EnableFileWatcher}" Margin="0,4"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Cache -->
+            <Border Style="{DynamicResource DsCard}" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="💾 Önbellek" Style="{DynamicResource DsSubtitleText}"
+                               FontWeight="SemiBold" FontSize="16" Margin="0,0,0,12"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Foreground="{DynamicResource DsTextBrush}">
+                                <Run Text="Önbellek boyutu: "/>
+                                <Run Text="{Binding FormattedCacheSize}" Foreground="{DynamicResource DsBlueBrush}"/>
+                            </TextBlock>
+                        </StackPanel>
+                        <ui:Button Grid.Column="1" Content="Önbelleği Temizle" 
+                                   Appearance="Danger" Padding="12,6" CornerRadius="6"
+                                   Command="{Binding ClearCacheCommand}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Reset -->
+            <Border Style="{DynamicResource DsCard}" Margin="0,0,0,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="🔄 Sıfırlama" Style="{DynamicResource DsSubtitleText}"
+                                   FontWeight="SemiBold" FontSize="16"/>
+                        <TextBlock Text="Tüm ayarları varsayılana döndür"
+                                   Style="{DynamicResource DsBodyText}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <ui:Button Grid.Column="1" Content="Ayarları Sıfırla" 
+                               Appearance="Caution" Padding="16,8" CornerRadius="6"
+                               Command="{Binding ResetSettingsCommand}"/>
+                </Grid>
+            </Border>
+
+            <!-- About -->
+            <Border Style="{DynamicResource DsCard}">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="🔍 DuplicateSlayer" 
+                               Style="{DynamicResource DsTitleText}" FontSize="18"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock HorizontalAlignment="Center" Margin="0,4,0,0">
+                        <Run Text="Sürüm " Foreground="{DynamicResource DsSubtext0Brush}"/>
+                        <Run Text="{Binding AppVersion}" Foreground="{DynamicResource DsBlueBrush}"/>
+                    </TextBlock>
+                    <TextBlock Text="Gelişmiş Kopya Dosya Bulucu" 
+                               Style="{DynamicResource DsBodyText}"
+                               HorizontalAlignment="Center" Margin="0,2"/>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

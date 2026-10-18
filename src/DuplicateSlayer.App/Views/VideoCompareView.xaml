@@ -1,0 +1,123 @@
+<UserControl x:Class="DuplicateSlayer.App.Views.VideoCompareView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,8" MaxWidth="900">
+
+                <!-- Header Banner -->
+                <Border Style="{DynamicResource DsCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="🎬 Video Karşılaştırma" 
+                                   Style="{DynamicResource DsTitleText}" FontSize="20"/>
+                        <TextBlock Text="Video sürelerini, çözünürlüklerini, dosya hash'lerini ve video metaverilerini karşılaştırarak aynı veya farklı kalitedeki video kopyalarını tespit eder."
+                                   Style="{DynamicResource DsSubtitleText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Folder Selection -->
+                <Border Style="{DynamicResource DsCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="📂 Taranacak Video Klasörleri" 
+                                       Style="{DynamicResource DsSubtitleText}" FontWeight="SemiBold"/>
+                            <ui:Button Grid.Column="1" Content="+ Video Klasörü Ekle" Appearance="Primary"
+                                       Padding="12,4" CornerRadius="6"
+                                       Command="{Binding AddFolderCommand}"/>
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding SearchPaths}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource DsSurface1Brush}" 
+                                            CornerRadius="6" Padding="10,6" Margin="0,3">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="🎬" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding}" 
+                                                       Foreground="{DynamicResource DsTextBrush}" VerticalAlignment="Center"/>
+                                            <ui:Button Grid.Column="2" Content="✕" Appearance="Secondary"
+                                                       Padding="6,2" CornerRadius="4"
+                                                       Command="{Binding DataContext.RemoveFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                       CommandParameter="{Binding}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Video Settings -->
+                <Border Style="{DynamicResource DsCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="⚙️ Video Eşleme Kriterleri" 
+                                   Style="{DynamicResource DsSubtitleText}" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                        <CheckBox Content="Video Süresini Karşılaştır (Duration Match)" 
+                                  IsChecked="{Binding MatchDuration}" Margin="0,4"/>
+                        <CheckBox Content="Video Çözünürlüğünü Karşılaştır (1080p, 4K, 720p vb.)" 
+                                  IsChecked="{Binding MatchResolution}" Margin="0,4"/>
+
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="100"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Süre Toleransı (Saniye):" Foreground="{DynamicResource DsTextBrush}" VerticalAlignment="Center"/>
+                            <ui:NumberBox Grid.Column="1" Value="{Binding DurationToleranceSeconds}" Minimum="0" Maximum="60"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Bottom Action Bar -->
+        <Border Grid.Row="1" 
+                Background="{DynamicResource DsMantleBrush}"
+                Padding="16,12"
+                BorderBrush="{DynamicResource DsSurface0Brush}"
+                BorderThickness="0,1,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding CurrentStatus}" Foreground="{DynamicResource DsTextBrush}" FontSize="12"/>
+                    <ProgressBar Value="{Binding ScanProgress}" Minimum="0" Maximum="100" Height="4" Margin="0,4,16,0"
+                                 Visibility="{Binding IsScanning, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                </StackPanel>
+
+                <ui:Button Grid.Column="1" Content="⛔ İptal" Appearance="Danger"
+                           Padding="16,8" Margin="8,0" CornerRadius="6"
+                           Command="{Binding CancelScanCommand}"
+                           Visibility="{Binding IsScanning, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                <ui:Button Grid.Column="2" Content="🎬 Video Taramasını Başlat"
+                           Appearance="Primary" Padding="24,10"
+                           FontSize="14" FontWeight="SemiBold" CornerRadius="8"
+                           Command="{Binding StartVideoScanCommand}"
+                           IsEnabled="{Binding IsScanning, Converter={StaticResource InverseBooleanConverter}}"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

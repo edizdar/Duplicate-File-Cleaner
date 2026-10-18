@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DuplicateSlayer.App/DuplicateSlayer.App.csproj" />
+    <Project Path="src/DuplicateSlayer.Comparison/DuplicateSlayer.Comparison.csproj" />
+    <Project Path="src/DuplicateSlayer.Core/DuplicateSlayer.Core.csproj" />
+    <Project Path="src/DuplicateSlayer.FileOps/DuplicateSlayer.FileOps.csproj" />
+    <Project Path="src/DuplicateSlayer.Monitor/DuplicateSlayer.Monitor.csproj" />
+    <Project Path="src/DuplicateSlayer.Scanning/DuplicateSlayer.Scanning.csproj" />
+    <Project Path="src/DuplicateSlayer.Scheduler/DuplicateSlayer.Scheduler.csproj" />
+    <Project Path="src/DuplicateSlayer.Storage/DuplicateSlayer.Storage.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DuplicateSlayer.Tests/DuplicateSlayer.Tests.csproj" />
+  </Folder>
+</Solution>
