@@ -27,9 +27,9 @@
         <Grid Visibility="{Binding DuplicateGroups.Count, Converter={StaticResource CountToVisibilityConverter}}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="180" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
@@ -72,208 +72,649 @@
                 </Grid>
             </Border>
 
-            <!-- Results Toolbar & Tree -->
-            <Grid Grid.Row="1">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-
-                <!-- Toolbar -->
-                <Border Background="{DynamicResource DsSurface0Brush}" 
-                        CornerRadius="8,8,0,0" Padding="12,8">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <ui:Button Content="Tümünü Seç" Appearance="Secondary" Padding="10,4" Margin="2,0"
-                                   CornerRadius="4" FontSize="11"
-                                   Command="{Binding SelectAllDuplicatesCommand}"/>
-                        <ui:Button Grid.Column="1" Content="Seçimi Kaldır" Appearance="Secondary" Padding="10,4" Margin="2,0"
-                                   CornerRadius="4" FontSize="11"
-                                   Command="{Binding DeselectAllCommand}"/>
-                        <ui:Button Grid.Column="2" Content="Seçimi Ters Çevir" Appearance="Secondary" Padding="10,4" Margin="2,0"
-                                   CornerRadius="4" FontSize="11"
-                                   Command="{Binding InvertSelectionCommand}"/>
-                        <ui:Button Grid.Column="3" Content="🧠 Akıllı Seçim" Appearance="Primary" Padding="10,4" Margin="2,0"
-                                   CornerRadius="4" FontSize="11"
-                                   Command="{Binding ApplySmartSelectionCommand}"/>
-
-                        <ui:TextBox Grid.Column="5" 
-                                    Text="{Binding SearchFilter, UpdateSourceTrigger=PropertyChanged}"
-                                    Width="200" Padding="8,4"
-                                    PlaceholderText="🔍 Dosya ara..."/>
-                    </Grid>
-                </Border>
-
-                <!-- Duplicate Groups TreeView -->
-                <TreeView Grid.Row="1" 
-                          ItemsSource="{Binding DuplicateGroups}"
-                          SelectedItemChanged="OnTreeViewSelectedItemChanged"
-                          Background="{DynamicResource DsSurface0Brush}"
-                          BorderThickness="0"
-                          VirtualizingStackPanel.IsVirtualizing="True"
-                          VirtualizingStackPanel.VirtualizationMode="Recycling">
-                    <TreeView.ItemTemplate>
-                        <HierarchicalDataTemplate ItemsSource="{Binding Files}">
-                            <!-- Group Header -->
-                            <Border Background="{DynamicResource DsSurface1Brush}" 
-                                    CornerRadius="4" Padding="8,6" Margin="0,2">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <TextBlock Text="📋" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <TextBlock Grid.Column="1" VerticalAlignment="Center">
-                                        <Run Text="Grup" Foreground="{DynamicResource DsTextBrush}" FontWeight="SemiBold"/>
-                                        <Run Text=" - " Foreground="{DynamicResource DsOverlay0Brush}"/>
-                                        <Run Text="{Binding FileCount, Mode=OneWay}" Foreground="{DynamicResource DsPeachBrush}"/>
-                                        <Run Text=" dosya" Foreground="{DynamicResource DsOverlay0Brush}"/>
-                                    </TextBlock>
-                                    <TextBlock Grid.Column="2" 
-                                               Text="{Binding FormattedGroupSize, Mode=OneWay}"
-                                               Foreground="{DynamicResource DsBlueBrush}"
-                                               VerticalAlignment="Center" Margin="8,0"/>
-                                    <TextBlock Grid.Column="3"
-                                               Text="{Binding SimilarityScore, StringFormat='{}{0:F0}%', Mode=OneWay}"
-                                               Foreground="{DynamicResource DsGreenBrush}"
-                                               VerticalAlignment="Center"/>
-                                </Grid>
-                            </Border>
-
-                            <!-- File Item Template -->
-                            <HierarchicalDataTemplate.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Padding="4,4" Margin="0,1" Background="Transparent" CornerRadius="3">
-                                        <Border.ContextMenu>
-                                            <ContextMenu>
-                                                <MenuItem Header="📂 Dosyayı Aç" 
-                                                          Command="{Binding DataContext.OpenFileCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
-                                                          CommandParameter="{Binding}"/>
-                                                <MenuItem Header="📁 Klasörde Göster" 
-                                                          Command="{Binding DataContext.OpenContainingFolderCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
-                                                          CommandParameter="{Binding}"/>
-                                            </ContextMenu>
-                                        </Border.ContextMenu>
-
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="140"/>
-                                                <ColumnDefinition Width="80"/>
-                                                <ColumnDefinition Width="100"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <CheckBox IsChecked="{Binding IsSelected}" 
-                                                      VerticalAlignment="Center" Margin="0,0,8,0"/>
-
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding FileName}" 
-                                                           Foreground="{DynamicResource DsTextBrush}"
-                                                           FontSize="12" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{Binding DirectoryPath}" 
-                                                           Foreground="{DynamicResource DsOverlay0Brush}"
-                                                           FontSize="10" TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-
-                                            <TextBlock Grid.Column="2" 
-                                                       Text="{Binding ModifiedDate, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}"
-                                                       Foreground="{DynamicResource DsSubtext0Brush}"
-                                                       FontSize="11" VerticalAlignment="Center"/>
-
-                                            <TextBlock Grid.Column="3"
-                                                       Text="{Binding FormattedFileSize, Mode=OneWay}"
-                                                       Foreground="{DynamicResource DsBlueBrush}"
-                                                       FontSize="11" VerticalAlignment="Center"
-                                                       HorizontalAlignment="Right"/>
-
-                                            <StackPanel Grid.Column="4" Orientation="Horizontal" 
-                                                        VerticalAlignment="Center" HorizontalAlignment="Right">
-                                                <ui:Button Content="📂" ToolTip="Dosyayı Aç" 
-                                                           Appearance="Secondary" Padding="4,2" Margin="2,0" FontSize="10"
-                                                           Command="{Binding DataContext.OpenFileCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
-                                                           CommandParameter="{Binding}"/>
-                                                <ui:Button Content="📁" ToolTip="Klasörde Göster"
-                                                           Appearance="Secondary" Padding="4,2" Margin="2,0" FontSize="10"
-                                                           Command="{Binding DataContext.OpenContainingFolderCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
-                                                           CommandParameter="{Binding}"/>
-                                            </StackPanel>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </HierarchicalDataTemplate.ItemTemplate>
-                        </HierarchicalDataTemplate>
-                    </TreeView.ItemTemplate>
-                </TreeView>
-            </Grid>
-
-            <!-- Splitter -->
-            <GridSplitter Grid.Row="2" Height="4" HorizontalAlignment="Stretch" Background="{DynamicResource DsSurface0Brush}"/>
-
-            <!-- Preview Panel -->
-            <Border Grid.Row="3" Style="{DynamicResource DsCard}" Margin="0,4,0,8">
+            <!-- Row 1: View Modes & Category Filters Toolbar -->
+            <Border Grid.Row="1" Background="{DynamicResource DsSurface0Brush}" 
+                    CornerRadius="8,8,0,0" Padding="12,8" Margin="0,0,0,2">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="40"/>
-                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- File 1 Preview -->
-                    <Border Background="{DynamicResource DsSurface1Brush}" CornerRadius="6" Padding="12">
-                        <StackPanel>
-                            <TextBlock Text="Dosya 1 (Orijinal / Saklanan)" 
-                                       Foreground="{DynamicResource DsGreenBrush}" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                            <TextBlock Text="{Binding PreviewFile1.FileName}" 
-                                       Foreground="{DynamicResource DsTextBrush}" TextWrapping="Wrap" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding PreviewFile1.DirectoryPath}" 
-                                       Foreground="{DynamicResource DsOverlay0Brush}" FontSize="10" TextTrimming="CharacterEllipsis"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <TextBlock Text="Boyut: " Foreground="{DynamicResource DsSubtext0Brush}" FontSize="11"/>
-                                <TextBlock Text="{Binding PreviewFile1.FormattedFileSize}" Foreground="{DynamicResource DsBlueBrush}" FontSize="11"/>
-                                <TextBlock Text=" | Tarih: " Foreground="{DynamicResource DsSubtext0Brush}" FontSize="11" Margin="8,0,0,0"/>
-                                <TextBlock Text="{Binding PreviewFile1.ModifiedDate, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" Foreground="{DynamicResource DsSubtext1Brush}" FontSize="11"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
+                    <!-- View Switcher -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Görünüm: " Foreground="{DynamicResource DsOverlay1Brush}" 
+                                   VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" FontWeight="SemiBold"/>
 
-                    <!-- VS -->
-                    <TextBlock Grid.Column="1" Text="VS" 
-                               Foreground="{DynamicResource DsOverlay1Brush}" FontSize="16" FontWeight="Bold"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <ui:Button Content="🖼️ Medya Izgarası" Padding="10,5" Margin="2,0" CornerRadius="6" FontSize="11"
+                                   Command="{Binding SwitchViewModeCommand}" CommandParameter="Grid"
+                                   Appearance="Secondary"/>
 
-                    <!-- File 2 Preview -->
-                    <Border Grid.Column="2" Background="{DynamicResource DsSurface1Brush}" CornerRadius="6" Padding="12">
-                        <StackPanel>
-                            <TextBlock Text="Dosya 2 (Kopya / Silinecek)" 
-                                       Foreground="{DynamicResource DsRedBrush}" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                            <TextBlock Text="{Binding PreviewFile2.FileName}" 
-                                       Foreground="{DynamicResource DsTextBrush}" TextWrapping="Wrap" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding PreviewFile2.DirectoryPath}" 
-                                       Foreground="{DynamicResource DsOverlay0Brush}" FontSize="10" TextTrimming="CharacterEllipsis"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <TextBlock Text="Boyut: " Foreground="{DynamicResource DsSubtext0Brush}" FontSize="11"/>
-                                <TextBlock Text="{Binding PreviewFile2.FormattedFileSize}" Foreground="{DynamicResource DsBlueBrush}" FontSize="11"/>
-                                <TextBlock Text=" | Tarih: " Foreground="{DynamicResource DsSubtext0Brush}" FontSize="11" Margin="8,0,0,0"/>
-                                <TextBlock Text="{Binding PreviewFile2.ModifiedDate, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" Foreground="{DynamicResource DsSubtext1Brush}" FontSize="11"/>
+                        <ui:Button Content="📑 Detaylı Liste" Padding="10,5" Margin="2,0" CornerRadius="6" FontSize="11"
+                                   Command="{Binding SwitchViewModeCommand}" CommandParameter="List"
+                                   Appearance="Secondary"/>
+
+                        <ui:Button Content="🔍 Yan Yana Kıyaslama" Padding="10,5" Margin="2,0" CornerRadius="6" FontSize="11"
+                                   Command="{Binding SwitchViewModeCommand}" CommandParameter="SideBySide"
+                                   Appearance="Secondary"/>
+                    </StackPanel>
+
+                    <!-- Separator -->
+                    <Rectangle Grid.Column="1" Width="1" Fill="{DynamicResource DsSurface1Brush}" Margin="12,2"/>
+
+                    <!-- Category Filter Chips -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Filtre: " Foreground="{DynamicResource DsOverlay1Brush}" 
+                                   VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" FontWeight="SemiBold"/>
+
+                        <ui:Button Content="Tümü" Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
+                                   Command="{Binding SetFilterCategoryCommand}" CommandParameter="All"
+                                   Appearance="Secondary"/>
+
+                        <ui:Button Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
+                                   Command="{Binding SetFilterCategoryCommand}" CommandParameter="Images"
+                                   Appearance="Secondary">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="📷 Resimler "/>
+                                <TextBlock Text="{Binding ImageGroupCount, StringFormat='({0})'}" Foreground="{DynamicResource DsBlueBrush}"/>
                             </StackPanel>
-                        </StackPanel>
-                    </Border>
+                        </ui:Button>
+
+                        <ui:Button Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
+                                   Command="{Binding SetFilterCategoryCommand}" CommandParameter="Videos"
+                                   Appearance="Secondary">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🎬 Videolar "/>
+                                <TextBlock Text="{Binding VideoGroupCount, StringFormat='({0})'}" Foreground="{DynamicResource DsPeachBrush}"/>
+                            </StackPanel>
+                        </ui:Button>
+
+                        <ui:Button Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
+                                   Command="{Binding SetFilterCategoryCommand}" CommandParameter="Audio"
+                                   Appearance="Secondary">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🎵 Müzik "/>
+                                <TextBlock Text="{Binding AudioGroupCount, StringFormat='({0})'}" Foreground="{DynamicResource DsGreenBrush}"/>
+                            </StackPanel>
+                        </ui:Button>
+
+                        <ui:Button Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
+                                   Command="{Binding SetFilterCategoryCommand}" CommandParameter="Documents"
+                                   Appearance="Secondary">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="📄 Belgeler "/>
+                                <TextBlock Text="{Binding DocumentGroupCount, StringFormat='({0})'}" Foreground="{DynamicResource DsYellowBrush}"/>
+                            </StackPanel>
+                        </ui:Button>
+                    </StackPanel>
+
+                    <!-- Thumbnail Zoom Slider (Visible in Grid mode) -->
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0"
+                                Visibility="{Binding SelectedViewMode, Converter={StaticResource StringEqualityToVisibilityConverter}, ConverterParameter=Grid}">
+                        <TextBlock Text="🔍 Boyut:" Foreground="{DynamicResource DsSubtext0Brush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <Slider Value="{Binding ThumbnailSize}" Minimum="130" Maximum="280" Width="90" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Search Input -->
+                    <ui:TextBox Grid.Column="4" 
+                                Text="{Binding SearchFilter, UpdateSourceTrigger=PropertyChanged}"
+                                Width="180" Padding="8,4"
+                                PlaceholderText="🔍 Ara..."/>
                 </Grid>
             </Border>
 
-            <!-- Bottom Action Bar -->
+            <!-- Row 2: Global Selection Actions Toolbar -->
+            <Border Grid.Row="2" Background="{DynamicResource DsSurface0Brush}" Padding="12,6" Margin="0,0,0,4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ui:Button Content="Tümünü Seç" Appearance="Secondary" Padding="10,4" Margin="2,0"
+                               CornerRadius="4" FontSize="11"
+                               Command="{Binding SelectAllDuplicatesCommand}"/>
+                    <ui:Button Grid.Column="1" Content="Seçimi Kaldır" Appearance="Secondary" Padding="10,4" Margin="2,0"
+                               CornerRadius="4" FontSize="11"
+                               Command="{Binding DeselectAllCommand}"/>
+                    <ui:Button Grid.Column="2" Content="Seçimi Ters Çevir" Appearance="Secondary" Padding="10,4" Margin="2,0"
+                               CornerRadius="4" FontSize="11"
+                               Command="{Binding InvertSelectionCommand}"/>
+                    <ui:Button Grid.Column="3" Content="🧠 Akıllı Seçim" Appearance="Primary" Padding="10,4" Margin="2,0"
+                               CornerRadius="4" FontSize="11"
+                               Command="{Binding ApplySmartSelectionCommand}"/>
+
+                    <TextBlock Grid.Column="5" VerticalAlignment="Center" Foreground="{DynamicResource DsSubtext0Brush}" FontSize="11">
+                        <Run Text="Gösterilen: "/>
+                        <Run Text="{Binding DisplayGroups.Count, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource DsBlueBrush}"/>
+                        <Run Text=" grup"/>
+                    </TextBlock>
+                </Grid>
+            </Border>
+
+            <!-- Row 3: DYNAMIC VIEW AREA -->
+            <Grid Grid.Row="3">
+
+                <!-- VIEW MODE 1: MEDIA THUMBNAIL GRID VIEW -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              Visibility="{Binding SelectedViewMode, Converter={StaticResource StringEqualityToVisibilityConverter}, ConverterParameter=Grid}">
+                    <ItemsControl ItemsSource="{Binding DisplayGroups}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <!-- Duplicate Group Card in Grid -->
+                                <Border Background="{DynamicResource DsSurface0Brush}"
+                                        CornerRadius="8" Padding="12" Margin="0,4,0,8"
+                                        BorderBrush="{DynamicResource DsSurface1Brush}" BorderThickness="1">
+                                    <StackPanel>
+                                        <!-- Group Header Bar -->
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Group Title & Metadata -->
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border Background="{DynamicResource DsBlueBrush}" CornerRadius="4" Padding="6,2" Margin="0,0,8,0">
+                                                    <TextBlock Text="GRUP" Foreground="{DynamicResource DsCrustBrush}" FontSize="10" FontWeight="Bold"/>
+                                                </Border>
+                                                <TextBlock VerticalAlignment="Center">
+                                                    <Run Text="{Binding FileCount, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource DsPeachBrush}"/>
+                                                    <Run Text=" Kopya • " Foreground="{DynamicResource DsOverlay1Brush}"/>
+                                                    <Run Text="{Binding FormattedGroupSize, Mode=OneWay}" Foreground="{DynamicResource DsGreenBrush}" FontWeight="SemiBold"/>
+                                                    <Run Text=" • Benzerlik: " Foreground="{DynamicResource DsOverlay1Brush}"/>
+                                                    <Run Text="{Binding SimilarityScore, StringFormat='{}{0:F0}%', Mode=OneWay}" Foreground="{DynamicResource DsBlueBrush}" FontWeight="SemiBold"/>
+                                                </TextBlock>
+                                            </StackPanel>
+
+                                            <!-- Group Quick Selection Helpers -->
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <ui:Button Content="⭐ İlkini Koru" Appearance="Secondary" Padding="8,3" Margin="2,0" FontSize="10" CornerRadius="4"
+                                                           Command="{Binding DataContext.KeepFirstInGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                           CommandParameter="{Binding}" ToolTip="İlk dosyayı orijinal olarak saklar, diğerlerini silmeye işaretler."/>
+                                                <ui:Button Content="📐 En Yüksek Çözünürlüğü Koru" Appearance="Secondary" Padding="8,3" Margin="2,0" FontSize="10" CornerRadius="4"
+                                                           Command="{Binding DataContext.KeepHighestResInGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                           CommandParameter="{Binding}" ToolTip="En yüksek çözünürlük veya boyuttaki dosyayı saklar."/>
+                                                <ui:Button Content="🕒 En Yeniyi Koru" Appearance="Secondary" Padding="8,3" Margin="2,0" FontSize="10" CornerRadius="4"
+                                                           Command="{Binding DataContext.KeepNewestInGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                           CommandParameter="{Binding}" ToolTip="En son düzenlenen dosyayı saklar."/>
+                                                <ui:Button Content="Tümünü Seç" Appearance="Secondary" Padding="6,3" Margin="2,0" FontSize="10" CornerRadius="4"
+                                                           Command="{Binding DataContext.SelectAllInGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                           CommandParameter="{Binding}"/>
+                                                <ui:Button Content="Kaldır" Appearance="Secondary" Padding="6,3" Margin="2,0" FontSize="10" CornerRadius="4"
+                                                           Command="{Binding DataContext.DeselectAllInGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                           CommandParameter="{Binding}"/>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <!-- Media Thumbnails WrapPanel -->
+                                        <ItemsControl ItemsSource="{Binding Files}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <!-- Individual Media Card -->
+                                                    <Border Width="{Binding DataContext.ThumbnailSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            Margin="6" CornerRadius="8" Background="{DynamicResource DsSurface1Brush}"
+                                                            Padding="8">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="BorderThickness" Value="2"/>
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource DsGreenBrush}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource DsRedBrush}"/>
+                                                                        <Setter Property="Background" Value="#25F38BA8"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+
+                                                        <Grid>
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="130"/>
+                                                                <RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="Auto"/>
+                                                            </Grid.RowDefinitions>
+
+                                                            <!-- Status Badge -->
+                                                            <Border Grid.Row="0" HorizontalAlignment="Stretch" Margin="0,0,0,6" CornerRadius="4" Padding="4,2">
+                                                                <Border.Style>
+                                                                    <Style TargetType="Border">
+                                                                        <Setter Property="Background" Value="#30A6E3A1"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                                <Setter Property="Background" Value="#40F38BA8"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Border.Style>
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="Auto"/>
+                                                                    </Grid.ColumnDefinitions>
+
+                                                                    <!-- Badge Text -->
+                                                                    <TextBlock FontSize="10" FontWeight="Bold" VerticalAlignment="Center">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="Text" Value="⭐ SAKLANAN"/>
+                                                                                <Setter Property="Foreground" Value="{DynamicResource DsGreenBrush}"/>
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                                        <Setter Property="Text" Value="🗑️ SİLİNECEK"/>
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource DsRedBrush}"/>
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+
+                                                                    <!-- Direct Selection Checkbox -->
+                                                                    <CheckBox Grid.Column="1" IsChecked="{Binding IsSelected}" 
+                                                                              VerticalAlignment="Center" Margin="0"/>
+                                                                </Grid>
+                                                            </Border>
+
+                                                            <!-- Thumbnail Image Container with Zoom & Play Trigger -->
+                                                            <Border Grid.Row="1" Background="{DynamicResource DsCrustBrush}" 
+                                                                    CornerRadius="6" ClipToBounds="True" Cursor="Hand">
+                                                                <Border.InputBindings>
+                                                                    <MouseBinding Gesture="LeftClick" 
+                                                                                  Command="{Binding DataContext.ShowFullPreviewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                                  CommandParameter="{Binding}"/>
+                                                                </Border.InputBindings>
+
+                                                                <Grid>
+                                                                    <!-- Image / Video Thumbnail -->
+                                                                    <Image Source="{Binding FullPath, Converter={StaticResource FileToThumbnailConverter}}"
+                                                                           Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                                                                    <!-- Fallback if not an image/video or thumbnail unavailable -->
+                                                                    <TextBlock Text="📄" FontSize="42" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                               Foreground="{DynamicResource DsOverlay0Brush}">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding FullPath, Converter={StaticResource FileToIsMediaConverter}}" Value="False">
+                                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+
+                                                                    <!-- Video Badge Indicator -->
+                                                                    <Border Background="#90000000" CornerRadius="4" Padding="6,2"
+                                                                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="4">
+                                                                        <Border.Style>
+                                                                            <Style TargetType="Border">
+                                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding FullPath, Converter={StaticResource FileToIsVideoConverter}}" Value="True">
+                                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </Border.Style>
+                                                                        <StackPanel Orientation="Horizontal">
+                                                                            <TextBlock Text="🎬 " FontSize="10" Foreground="White"/>
+                                                                            <TextBlock Text="{Binding Resolution}" FontSize="10" Foreground="White" FontWeight="SemiBold"/>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </Grid>
+                                                            </Border>
+
+                                                            <!-- Resolution & Size Badges -->
+                                                            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,6,0,2">
+                                                                <TextBlock Text="{Binding Resolution}" Foreground="{DynamicResource DsYellowBrush}"
+                                                                           FontSize="10" FontWeight="SemiBold" Margin="0,0,6,0"/>
+                                                                <TextBlock Text="{Binding FormattedFileSize}" Foreground="{DynamicResource DsBlueBrush}"
+                                                                           FontSize="10" FontWeight="SemiBold"/>
+                                                            </StackPanel>
+
+                                                            <!-- File Name -->
+                                                            <TextBlock Grid.Row="3" Text="{Binding FileName}" 
+                                                                       Foreground="{DynamicResource DsTextBrush}" FontSize="11" FontWeight="SemiBold"
+                                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding FullPath}" Margin="0,2"/>
+
+                                                            <!-- Quick Action Buttons -->
+                                                            <Grid Grid.Row="4" Margin="0,4,0,0">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+
+                                                                <ui:Button Content="🔍 Büyüt" Appearance="Secondary" Padding="4,2" FontSize="10" CornerRadius="4"
+                                                                           HorizontalAlignment="Left"
+                                                                           Command="{Binding DataContext.ShowFullPreviewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                           CommandParameter="{Binding}"/>
+
+                                                                <ui:Button Grid.Column="1" Content="📂" Appearance="Secondary" Padding="4,2" FontSize="10" Margin="2,0" CornerRadius="4"
+                                                                           Command="{Binding DataContext.OpenFileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                           CommandParameter="{Binding}" ToolTip="Dosyayı Aç"/>
+
+                                                                <ui:Button Grid.Column="2" Content="📁" Appearance="Secondary" Padding="4,2" FontSize="10" CornerRadius="4"
+                                                                           Command="{Binding DataContext.OpenContainingFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                           CommandParameter="{Binding}" ToolTip="Klasörde Göster"/>
+                                                            </Grid>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- VIEW MODE 2: CLASSIC LIST / TREE VIEW -->
+                <Grid Visibility="{Binding SelectedViewMode, Converter={StaticResource StringEqualityToVisibilityConverter}, ConverterParameter=List}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="160"/>
+                    </Grid.RowDefinitions>
+
+                    <TreeView Grid.Row="0" 
+                              ItemsSource="{Binding DisplayGroups}"
+                              SelectedItemChanged="OnTreeViewSelectedItemChanged"
+                              Background="{DynamicResource DsSurface0Brush}"
+                              BorderThickness="0"
+                              VirtualizingStackPanel.IsVirtualizing="True"
+                              VirtualizingStackPanel.VirtualizationMode="Recycling">
+                        <TreeView.ItemTemplate>
+                            <HierarchicalDataTemplate ItemsSource="{Binding Files}">
+                                <!-- Group Header -->
+                                <Border Background="{DynamicResource DsSurface1Brush}" 
+                                        CornerRadius="4" Padding="8,6" Margin="0,2">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Text="📋" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Center">
+                                            <Run Text="Grup" Foreground="{DynamicResource DsTextBrush}" FontWeight="SemiBold"/>
+                                            <Run Text=" - " Foreground="{DynamicResource DsOverlay0Brush}"/>
+                                            <Run Text="{Binding FileCount, Mode=OneWay}" Foreground="{DynamicResource DsPeachBrush}"/>
+                                            <Run Text=" dosya" Foreground="{DynamicResource DsOverlay0Brush}"/>
+                                        </TextBlock>
+                                        <TextBlock Grid.Column="2" 
+                                                   Text="{Binding FormattedGroupSize, Mode=OneWay}"
+                                                   Foreground="{DynamicResource DsBlueBrush}"
+                                                   VerticalAlignment="Center" Margin="8,0"/>
+                                        <TextBlock Grid.Column="3"
+                                                   Text="{Binding SimilarityScore, StringFormat='{}{0:F0}%', Mode=OneWay}"
+                                                   Foreground="{DynamicResource DsGreenBrush}"
+                                                   VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+
+                                <!-- File Item Template -->
+                                <HierarchicalDataTemplate.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="4,4" Margin="0,1" Background="Transparent" CornerRadius="3">
+                                            <Border.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="🔍 Büyük Önizleme" 
+                                                              Command="{Binding DataContext.ShowFullPreviewCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
+                                                              CommandParameter="{Binding}"/>
+                                                    <MenuItem Header="📂 Dosyayı Aç" 
+                                                              Command="{Binding DataContext.OpenFileCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
+                                                              CommandParameter="{Binding}"/>
+                                                    <MenuItem Header="📁 Klasörde Göster" 
+                                                              Command="{Binding DataContext.OpenContainingFolderCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
+                                                              CommandParameter="{Binding}"/>
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
+
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="40"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="140"/>
+                                                    <ColumnDefinition Width="90"/>
+                                                    <ColumnDefinition Width="100"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <CheckBox IsChecked="{Binding IsSelected}" 
+                                                          VerticalAlignment="Center" Margin="0,0,8,0"/>
+
+                                                <!-- Small Thumbnail in List -->
+                                                <Border Grid.Column="1" Width="32" Height="32" Background="{DynamicResource DsCrustBrush}"
+                                                        CornerRadius="4" ClipToBounds="True" Margin="0,0,8,0">
+                                                    <Image Source="{Binding FullPath, Converter={StaticResource FileToThumbnailConverter}, ConverterParameter=64}"
+                                                           Stretch="UniformToFill"/>
+                                                </Border>
+
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding FileName}" 
+                                                               Foreground="{DynamicResource DsTextBrush}"
+                                                               FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding DirectoryPath}" 
+                                                               Foreground="{DynamicResource DsOverlay0Brush}"
+                                                               FontSize="10" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+
+                                                <TextBlock Grid.Column="3" 
+                                                           Text="{Binding ModifiedDate, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}"
+                                                           Foreground="{DynamicResource DsSubtext0Brush}"
+                                                           FontSize="11" VerticalAlignment="Center"/>
+
+                                                <TextBlock Grid.Column="4"
+                                                           Text="{Binding FormattedFileSize, Mode=OneWay}"
+                                                           Foreground="{DynamicResource DsBlueBrush}"
+                                                           FontSize="11" VerticalAlignment="Center"
+                                                           HorizontalAlignment="Right"/>
+
+                                                <StackPanel Grid.Column="5" Orientation="Horizontal" 
+                                                            VerticalAlignment="Center" HorizontalAlignment="Right">
+                                                    <ui:Button Content="🔍" ToolTip="Büyük Önizleme" 
+                                                               Appearance="Secondary" Padding="4,2" Margin="2,0" FontSize="10"
+                                                               Command="{Binding DataContext.ShowFullPreviewCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
+                                                               CommandParameter="{Binding}"/>
+                                                    <ui:Button Content="📂" ToolTip="Dosyayı Aç" 
+                                                               Appearance="Secondary" Padding="4,2" Margin="2,0" FontSize="10"
+                                                               Command="{Binding DataContext.OpenFileCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
+                                                               CommandParameter="{Binding}"/>
+                                                    <ui:Button Content="📁" ToolTip="Klasörde Göster"
+                                                               Appearance="Secondary" Padding="4,2" Margin="2,0" FontSize="10"
+                                                               Command="{Binding DataContext.OpenContainingFolderCommand, RelativeSource={RelativeSource AncestorType=TreeView}}"
+                                                               CommandParameter="{Binding}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </HierarchicalDataTemplate.ItemTemplate>
+                            </HierarchicalDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+
+                    <GridSplitter Grid.Row="1" Height="4" HorizontalAlignment="Stretch" Background="{DynamicResource DsSurface0Brush}"/>
+
+                    <!-- Preview Panel in List Mode -->
+                    <Border Grid.Row="2" Style="{DynamicResource DsCard}" Margin="0,4,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="40"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- File 1 Preview -->
+                            <Border Background="{DynamicResource DsSurface1Brush}" CornerRadius="6" Padding="8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="100"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Background="{DynamicResource DsCrustBrush}" CornerRadius="4" ClipToBounds="True" Margin="0,0,8,0">
+                                        <Image Source="{Binding PreviewFile1.FullPath, Converter={StaticResource FileToThumbnailConverter}}" Stretch="Uniform"/>
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="Dosya 1 (Orijinal / Saklanan)" 
+                                                   Foreground="{DynamicResource DsGreenBrush}" FontWeight="SemiBold" FontSize="11" Margin="0,0,0,2"/>
+                                        <TextBlock Text="{Binding PreviewFile1.FileName}" 
+                                                   Foreground="{DynamicResource DsTextBrush}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="11"/>
+                                        <TextBlock Text="{Binding PreviewFile1.DirectoryPath}" 
+                                                   Foreground="{DynamicResource DsOverlay0Brush}" FontSize="10" TextTrimming="CharacterEllipsis"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                            <TextBlock Text="{Binding PreviewFile1.Resolution}" Foreground="{DynamicResource DsYellowBrush}" FontSize="10" Margin="0,0,6,0"/>
+                                            <TextBlock Text="{Binding PreviewFile1.FormattedFileSize}" Foreground="{DynamicResource DsBlueBrush}" FontSize="10"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Grid.Column="1" Text="VS" 
+                                       Foreground="{DynamicResource DsOverlay1Brush}" FontSize="14" FontWeight="Bold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                            <!-- File 2 Preview -->
+                            <Border Grid.Column="2" Background="{DynamicResource DsSurface1Brush}" CornerRadius="6" Padding="8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="100"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Background="{DynamicResource DsCrustBrush}" CornerRadius="4" ClipToBounds="True" Margin="0,0,8,0">
+                                        <Image Source="{Binding PreviewFile2.FullPath, Converter={StaticResource FileToThumbnailConverter}}" Stretch="Uniform"/>
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="Dosya 2 (Kopya / Silinecek)" 
+                                                   Foreground="{DynamicResource DsRedBrush}" FontWeight="SemiBold" FontSize="11" Margin="0,0,0,2"/>
+                                        <TextBlock Text="{Binding PreviewFile2.FileName}" 
+                                                   Foreground="{DynamicResource DsTextBrush}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="11"/>
+                                        <TextBlock Text="{Binding PreviewFile2.DirectoryPath}" 
+                                                   Foreground="{DynamicResource DsOverlay0Brush}" FontSize="10" TextTrimming="CharacterEllipsis"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                            <TextBlock Text="{Binding PreviewFile2.Resolution}" Foreground="{DynamicResource DsYellowBrush}" FontSize="10" Margin="0,0,6,0"/>
+                                            <TextBlock Text="{Binding PreviewFile2.FormattedFileSize}" Foreground="{DynamicResource DsBlueBrush}" FontSize="10"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- VIEW MODE 3: HIGH-RES SIDE-BY-SIDE COMPARE -->
+                <Grid Visibility="{Binding SelectedViewMode, Converter={StaticResource StringEqualityToVisibilityConverter}, ConverterParameter=SideBySide}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="260"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Group Selector on Left -->
+                    <Border Background="{DynamicResource DsSurface0Brush}" CornerRadius="8" Padding="8" Margin="0,0,8,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Kopya Grupları" Foreground="{DynamicResource DsTextBrush}" FontWeight="SemiBold" Margin="4,0,0,8"/>
+                            <ListBox Grid.Row="1" ItemsSource="{Binding DisplayGroups}" SelectedItem="{Binding SelectedGroup}"
+                                     Background="Transparent" BorderThickness="0">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="6,4" CornerRadius="4">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding FileCount, StringFormat='Grup • {0} Dosya'}" FontWeight="SemiBold" Foreground="{DynamicResource DsTextBrush}" FontSize="11"/>
+                                                <TextBlock Text="{Binding FormattedGroupSize}" Foreground="{DynamicResource DsBlueBrush}" FontSize="10"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+
+                    <!-- Large Side-by-Side Dual Images -->
+                    <Border Grid.Column="1" Background="{DynamicResource DsSurface0Brush}" CornerRadius="8" Padding="16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Left: File 1 -->
+                            <Border Grid.Column="0" Background="{DynamicResource DsSurface1Brush}" CornerRadius="8" Padding="12">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="⭐ Orijinal / Korunan Dosya" Foreground="{DynamicResource DsGreenBrush}" FontWeight="Bold" Margin="0,0,0,8"/>
+                                    <Border Grid.Row="1" Background="{DynamicResource DsCrustBrush}" CornerRadius="6" ClipToBounds="True">
+                                        <Image Source="{Binding PreviewFile1.FullPath, Converter={StaticResource FileToThumbnailConverter}, ConverterParameter=600}" Stretch="Uniform"/>
+                                    </Border>
+                                    <StackPanel Grid.Row="2" Margin="0,8,0,0">
+                                        <TextBlock Text="{Binding PreviewFile1.FileName}" FontWeight="Bold" Foreground="{DynamicResource DsTextBrush}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding PreviewFile1.Resolution, StringFormat='Çözünürlük: {0}'}" Foreground="{DynamicResource DsYellowBrush}" FontSize="11"/>
+                                        <TextBlock Text="{Binding PreviewFile1.FormattedFileSize, StringFormat='Boyut: {0}'}" Foreground="{DynamicResource DsBlueBrush}" FontSize="11"/>
+                                        <TextBlock Text="{Binding PreviewFile1.DirectoryPath}" Foreground="{DynamicResource DsOverlay0Brush}" FontSize="10" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Grid.Column="1" Text="VS" Foreground="{DynamicResource DsOverlay1Brush}" FontSize="16" FontWeight="Bold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                            <!-- Right: File 2 -->
+                            <Border Grid.Column="2" Background="{DynamicResource DsSurface1Brush}" CornerRadius="8" Padding="12">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="🗑️ Kopya / Silinecek Dosya" Foreground="{DynamicResource DsRedBrush}" FontWeight="Bold" Margin="0,0,0,8"/>
+                                    <Border Grid.Row="1" Background="{DynamicResource DsCrustBrush}" CornerRadius="6" ClipToBounds="True">
+                                        <Image Source="{Binding PreviewFile2.FullPath, Converter={StaticResource FileToThumbnailConverter}, ConverterParameter=600}" Stretch="Uniform"/>
+                                    </Border>
+                                    <StackPanel Grid.Row="2" Margin="0,8,0,0">
+                                        <TextBlock Text="{Binding PreviewFile2.FileName}" FontWeight="Bold" Foreground="{DynamicResource DsTextBrush}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding PreviewFile2.Resolution, StringFormat='Çözünürlük: {0}'}" Foreground="{DynamicResource DsYellowBrush}" FontSize="11"/>
+                                        <TextBlock Text="{Binding PreviewFile2.FormattedFileSize, StringFormat='Boyut: {0}'}" Foreground="{DynamicResource DsBlueBrush}" FontSize="11"/>
+                                        <TextBlock Text="{Binding PreviewFile2.DirectoryPath}" Foreground="{DynamicResource DsOverlay0Brush}" FontSize="10" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- Row 4: Bottom Action Bar -->
             <Border Grid.Row="4" Background="{DynamicResource DsMantleBrush}" Padding="16,10"
                     BorderBrush="{DynamicResource DsSurface0Brush}" BorderThickness="0,1,0,0">
                 <Grid>
@@ -298,5 +739,70 @@
                 </Grid>
             </Border>
         </Grid>
+
+        <!-- 3. FULL-SCREEN HIGH RESOLUTION MEDIA MODAL OVERLAY -->
+        <Border Background="#CC11111B" Visibility="{Binding IsFullPreviewOpen, Converter={StaticResource BooleanToVisibilityConverter}}"
+                Panel.ZIndex="999" Padding="40">
+            <Border Style="{DynamicResource DsCard}" MaxWidth="1000" MaxHeight="750" Padding="20"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Modal Header -->
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="{Binding FullPreviewFile.FileName}" Style="{DynamicResource DsTitleText}" FontSize="18"/>
+                            <TextBlock Text="{Binding FullPreviewFile.DirectoryPath}" Style="{DynamicResource DsSubtitleText}" FontSize="11"/>
+                        </StackPanel>
+
+                        <ui:Button Grid.Column="1" Content="✕ Kapat" Appearance="Secondary"
+                                   Command="{Binding CloseFullPreviewCommand}" Padding="12,6" CornerRadius="6"/>
+                    </Grid>
+
+                    <!-- Large Image / Video Display -->
+                    <Border Grid.Row="1" Background="{DynamicResource DsCrustBrush}" CornerRadius="8" ClipToBounds="True" Margin="0,0,0,12">
+                        <Image Source="{Binding FullPreviewFile.FullPath, Converter={StaticResource FileToThumbnailConverter}, ConverterParameter=1024}"
+                               Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+
+                    <!-- Modal Bottom Bar -->
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Details -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding FullPreviewFile.Resolution, StringFormat='Çözünürlük: {0} • '}"
+                                       Foreground="{DynamicResource DsYellowBrush}" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding FullPreviewFile.FormattedFileSize, StringFormat='Boyut: {0} • '}"
+                                       Foreground="{DynamicResource DsBlueBrush}" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding FullPreviewFile.ModifiedDate, StringFormat='Tarih: {0:yyyy-MM-dd HH:mm}'}"
+                                       Foreground="{DynamicResource DsSubtext0Brush}"/>
+                        </StackPanel>
+
+                        <!-- Action Buttons -->
+                        <ui:Button Grid.Column="1" Content="📂 Harici Programda Aç" Appearance="Secondary"
+                                   Command="{Binding OpenFileCommand}" CommandParameter="{Binding FullPreviewFile}"
+                                   Margin="6,0" Padding="12,6" CornerRadius="6"/>
+
+                        <CheckBox Grid.Column="2" Content="Silmek İçin İşaretle" 
+                                  IsChecked="{Binding FullPreviewFile.IsSelected}"
+                                  FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Border>
     </Grid>
 </UserControl>

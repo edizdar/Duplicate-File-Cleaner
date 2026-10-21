@@ -89,3 +89,34 @@ public class EnumBooleanConverter : IValueConverter
         return Binding.DoNothing;
     }
 }
+
+/// <summary>
+/// Returns Visible if value string matches parameter string.
+/// </summary>
+public class StringEqualityToVisibilityConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        string? valStr = value?.ToString();
+        string? paramStr = parameter?.ToString();
+        bool match = string.Equals(valStr, paramStr, StringComparison.OrdinalIgnoreCase);
+        return match ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => Binding.DoNothing;
+}
+
+/// <summary>
+/// Returns true if value string matches parameter string.
+/// </summary>
+public class StringEqualityToBooleanConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        string? valStr = value?.ToString();
+        string? paramStr = parameter?.ToString();
+        return string.Equals(valStr, paramStr, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => Binding.DoNothing;
+}

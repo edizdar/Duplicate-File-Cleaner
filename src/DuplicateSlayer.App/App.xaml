@@ -16,6 +16,12 @@
             <converters:InverseBooleanConverter x:Key="InverseBooleanConverter" />
             <converters:CountToVisibilityConverter x:Key="CountToVisibilityConverter" />
             <converters:EnumBooleanConverter x:Key="EnumBooleanConverter" />
+            <converters:FileToThumbnailConverter x:Key="FileToThumbnailConverter" />
+            <converters:FileToIsMediaConverter x:Key="FileToIsMediaConverter" />
+            <converters:FileToIsVideoConverter x:Key="FileToIsVideoConverter" />
+            <converters:FileToIsImageConverter x:Key="FileToIsImageConverter" />
+            <converters:StringEqualityToVisibilityConverter x:Key="StringEqualityToVisibilityConverter" />
+            <converters:StringEqualityToBooleanConverter x:Key="StringEqualityToBooleanConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

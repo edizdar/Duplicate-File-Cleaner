@@ -59,10 +59,188 @@ public partial class ScanResultsViewModel : ObservableObject
     [ObservableProperty]
     private string _statusMessage = "";
 
+    [ObservableProperty]
+    private string _selectedViewMode = "Grid"; // "Grid", "List", "SideBySide"
+
+    [ObservableProperty]
+    private string _filterCategory = "All"; // "All", "Images", "Videos", "Audio", "Documents"
+
+    [ObservableProperty]
+    private double _thumbnailSize = 180;
+
+    [ObservableProperty]
+    private ScannedFile? _fullPreviewFile;
+
+    [ObservableProperty]
+    private bool _isFullPreviewOpen;
+
+    [ObservableProperty]
+    private ObservableCollection<DuplicateGroup> _displayGroups = new();
+
+    [ObservableProperty]
+    private int _imageGroupCount;
+
+    [ObservableProperty]
+    private int _videoGroupCount;
+
+    [ObservableProperty]
+    private int _audioGroupCount;
+
+    [ObservableProperty]
+    private int _documentGroupCount;
+
     public ScanResultsViewModel(IFileHandler fileHandler, ISelectionAssistant selectionAssistant)
     {
         _fileHandler = fileHandler;
         _selectionAssistant = selectionAssistant;
+    }
+
+    [RelayCommand]
+    private void SwitchViewMode(string mode)
+    {
+        SelectedViewMode = mode;
+    }
+
+    [RelayCommand]
+    private void SetFilterCategory(string category)
+    {
+        FilterCategory = category;
+        UpdateDisplayGroups();
+    }
+
+    [RelayCommand]
+    private void ShowFullPreview(ScannedFile? file)
+    {
+        if (file == null) return;
+        FullPreviewFile = file;
+        IsFullPreviewOpen = true;
+    }
+
+    [RelayCommand]
+    private void CloseFullPreview()
+    {
+        IsFullPreviewOpen = false;
+        FullPreviewFile = null;
+    }
+
+    [RelayCommand]
+    private void ToggleFileSelection(ScannedFile? file)
+    {
+        if (file == null) return;
+        file.IsSelected = !file.IsSelected;
+        UpdateDisplayGroups();
+        UpdateSelectedCount();
+    }
+
+    [RelayCommand]
+    private void KeepFirstInGroup(DuplicateGroup? group)
+    {
+        if (group == null) return;
+        bool isFirst = true;
+        foreach (var file in group.Files)
+        {
+            file.IsSelected = !isFirst;
+            isFirst = false;
+        }
+        UpdateDisplayGroups();
+        UpdateSelectedCount();
+    }
+
+    [RelayCommand]
+    private void KeepHighestResInGroup(DuplicateGroup? group)
+    {
+        if (group == null || group.Files.Count == 0) return;
+        var best = group.Files
+            .OrderByDescending(f => (f.ImageWidth ?? 0) * (f.ImageHeight ?? 0))
+            .ThenByDescending(f => f.AudioBitrate ?? 0)
+            .ThenByDescending(f => f.FileSize)
+            .FirstOrDefault();
+
+        foreach (var file in group.Files)
+        {
+            file.IsSelected = (file != best);
+        }
+        UpdateDisplayGroups();
+        UpdateSelectedCount();
+    }
+
+    [RelayCommand]
+    private void KeepNewestInGroup(DuplicateGroup? group)
+    {
+        if (group == null || group.Files.Count == 0) return;
+        var newest = group.Files.OrderByDescending(f => f.ModifiedDate).FirstOrDefault();
+        foreach (var file in group.Files)
+        {
+            file.IsSelected = (file != newest);
+        }
+        UpdateDisplayGroups();
+        UpdateSelectedCount();
+    }
+
+    [RelayCommand]
+    private void KeepOldestInGroup(DuplicateGroup? group)
+    {
+        if (group == null || group.Files.Count == 0) return;
+        var oldest = group.Files.OrderBy(f => f.ModifiedDate).FirstOrDefault();
+        foreach (var file in group.Files)
+        {
+            file.IsSelected = (file != oldest);
+        }
+        UpdateDisplayGroups();
+        UpdateSelectedCount();
+    }
+
+    [RelayCommand]
+    private void SelectAllInGroup(DuplicateGroup? group)
+    {
+        if (group == null) return;
+        foreach (var file in group.Files) file.IsSelected = true;
+        UpdateDisplayGroups();
+        UpdateSelectedCount();
+    }
+
+    [RelayCommand]
+    private void DeselectAllInGroup(DuplicateGroup? group)
+    {
+        if (group == null) return;
+        foreach (var file in group.Files) file.IsSelected = false;
+        UpdateDisplayGroups();
+        UpdateSelectedCount();
+    }
+
+    partial void OnSearchFilterChanged(string value) => UpdateDisplayGroups();
+
+    public void UpdateDisplayGroups()
+    {
+        var query = DuplicateGroups.AsEnumerable();
+
+        if (FilterCategory == "Images")
+        {
+            query = query.Where(g => g.Files.Any(f => ThumbnailService.IsImageFile(f.FullPath)));
+        }
+        else if (FilterCategory == "Videos")
+        {
+            query = query.Where(g => g.Files.Any(f => ThumbnailService.IsVideoFile(f.FullPath)));
+        }
+        else if (FilterCategory == "Audio")
+        {
+            var audioExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mp3", ".flac", ".wav", ".m4a", ".aac", ".ogg", ".wma", ".opus" };
+            query = query.Where(g => g.Files.Any(f => audioExts.Contains(f.Extension)));
+        }
+        else if (FilterCategory == "Documents")
+        {
+            var docExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt" };
+            query = query.Where(g => g.Files.Any(f => docExts.Contains(f.Extension)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(SearchFilter))
+        {
+            query = query.Where(g => g.Files.Any(f =>
+                f.FileName.Contains(SearchFilter, StringComparison.OrdinalIgnoreCase) ||
+                f.DirectoryPath.Contains(SearchFilter, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        DisplayGroups = new ObservableCollection<DuplicateGroup>(query);
     }
 
     [RelayCommand]
@@ -99,6 +277,25 @@ public partial class ScanResultsViewModel : ObservableObject
         CurrentResult = result;
         DuplicateGroups = result.Groups;
         TotalDuplicates = result.TotalDuplicatesFound;
+
+        ImageGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => ThumbnailService.IsImageFile(f.FullPath)));
+        VideoGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => ThumbnailService.IsVideoFile(f.FullPath)));
+        var audioExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mp3", ".flac", ".wav", ".m4a", ".aac", ".ogg", ".wma", ".opus" };
+        AudioGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => audioExts.Contains(f.Extension)));
+        var docExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt" };
+        DocumentGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => docExts.Contains(f.Extension)));
+
+        if (ImageGroupCount > 0 || VideoGroupCount > 0)
+        {
+            SelectedViewMode = "Grid";
+        }
+        else
+        {
+            SelectedViewMode = "List";
+        }
+
+        UpdateDisplayGroups();
+        UpdateDisplayGroups();
         UpdateSelectedCount();
     }
 
@@ -123,6 +320,7 @@ public partial class ScanResultsViewModel : ObservableObject
                 isFirst = false;
             }
         }
+        UpdateDisplayGroups();
         UpdateSelectedCount();
     }
 
@@ -132,6 +330,7 @@ public partial class ScanResultsViewModel : ObservableObject
         foreach (var group in DuplicateGroups)
             foreach (var file in group.Files)
                 file.IsSelected = false;
+        UpdateDisplayGroups();
         UpdateSelectedCount();
     }
 
@@ -141,6 +340,7 @@ public partial class ScanResultsViewModel : ObservableObject
         foreach (var group in DuplicateGroups)
             foreach (var file in group.Files)
                 file.IsSelected = !file.IsSelected;
+        UpdateDisplayGroups();
         UpdateSelectedCount();
     }
 
@@ -149,6 +349,7 @@ public partial class ScanResultsViewModel : ObservableObject
     {
         var rules = _selectionAssistant.GetDefaultRules();
         _selectionAssistant.ApplyRules(DuplicateGroups, rules);
+        UpdateDisplayGroups();
         UpdateSelectedCount();
     }
 
@@ -291,6 +492,7 @@ public partial class ScanResultsViewModel : ObservableObject
         foreach (var g in emptyGroups)
             DuplicateGroups.Remove(g);
 
+        UpdateDisplayGroups();
         UpdateSelectedCount();
     }
 
