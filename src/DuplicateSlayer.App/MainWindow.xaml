@@ -8,6 +8,7 @@
         xmlns:views="clr-namespace:DuplicateSlayer.App.Views"
         mc:Ignorable="d"
         Title="DuplicateSlayer"
+        Icon="app.ico"
         Width="1400" Height="900"
         MinWidth="1100" MinHeight="700"
         WindowStartupLocation="CenterScreen"

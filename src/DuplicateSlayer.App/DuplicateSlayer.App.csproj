@@ -7,7 +7,11 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>DuplicateSlayer.App</RootNamespace>
     <AssemblyName>DuplicateSlayer</AssemblyName>
+    <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="app.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DuplicateSlayer.Core\DuplicateSlayer.Core.csproj" />
     <ProjectReference Include="..\DuplicateSlayer.Scanning\DuplicateSlayer.Scanning.csproj" />

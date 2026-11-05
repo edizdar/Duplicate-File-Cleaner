@@ -106,50 +106,52 @@
                     <Rectangle Grid.Column="1" Width="1" Fill="{DynamicResource DsSurface1Brush}" Margin="12,2"/>
 
                     <!-- Category Filter Chips -->
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Filtre: " Foreground="{DynamicResource DsOverlay1Brush}" 
-                                   VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" FontWeight="SemiBold"/>
+                    <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Filtre: " Foreground="{DynamicResource DsOverlay1Brush}" 
+                                       VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" FontWeight="SemiBold"/>
 
-                        <ui:Button Content="Tümü" Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
-                                   Command="{Binding SetFilterCategoryCommand}" CommandParameter="All"
-                                   Appearance="Secondary"/>
+                            <ui:Button Content="Tümü" Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
+                                       Command="{Binding SetFilterCategoryCommand}" CommandParameter="All"
+                                       Appearance="Secondary"/>
 
-                        <ui:Button Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
-                                   Command="{Binding SetFilterCategoryCommand}" CommandParameter="Images"
-                                   Appearance="Secondary">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="📷 Resimler "/>
-                                <TextBlock Text="{Binding ImageGroupCount, StringFormat='({0})'}" Foreground="{DynamicResource DsBlueBrush}"/>
-                            </StackPanel>
-                        </ui:Button>
+                            <ui:Button Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
+                                       Command="{Binding SetFilterCategoryCommand}" CommandParameter="Videos"
+                                       Appearance="Secondary">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🎬 Videolar "/>
+                                    <TextBlock Text="{Binding VideoGroupCount, StringFormat='({0})'}" Foreground="{DynamicResource DsPeachBrush}" FontWeight="Bold"/>
+                                </StackPanel>
+                            </ui:Button>
 
-                        <ui:Button Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
-                                   Command="{Binding SetFilterCategoryCommand}" CommandParameter="Videos"
-                                   Appearance="Secondary">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🎬 Videolar "/>
-                                <TextBlock Text="{Binding VideoGroupCount, StringFormat='({0})'}" Foreground="{DynamicResource DsPeachBrush}"/>
-                            </StackPanel>
-                        </ui:Button>
+                            <ui:Button Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
+                                       Command="{Binding SetFilterCategoryCommand}" CommandParameter="Images"
+                                       Appearance="Secondary">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="📷 Resimler "/>
+                                    <TextBlock Text="{Binding ImageGroupCount, StringFormat='({0})'}" Foreground="{DynamicResource DsBlueBrush}" FontWeight="Bold"/>
+                                </StackPanel>
+                            </ui:Button>
 
-                        <ui:Button Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
-                                   Command="{Binding SetFilterCategoryCommand}" CommandParameter="Audio"
-                                   Appearance="Secondary">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🎵 Müzik "/>
-                                <TextBlock Text="{Binding AudioGroupCount, StringFormat='({0})'}" Foreground="{DynamicResource DsGreenBrush}"/>
-                            </StackPanel>
-                        </ui:Button>
+                            <ui:Button Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
+                                       Command="{Binding SetFilterCategoryCommand}" CommandParameter="Audio"
+                                       Appearance="Secondary">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🎵 Müzik "/>
+                                    <TextBlock Text="{Binding AudioGroupCount, StringFormat='({0})'}" Foreground="{DynamicResource DsGreenBrush}" FontWeight="Bold"/>
+                                </StackPanel>
+                            </ui:Button>
 
-                        <ui:Button Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
-                                   Command="{Binding SetFilterCategoryCommand}" CommandParameter="Documents"
-                                   Appearance="Secondary">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="📄 Belgeler "/>
-                                <TextBlock Text="{Binding DocumentGroupCount, StringFormat='({0})'}" Foreground="{DynamicResource DsYellowBrush}"/>
-                            </StackPanel>
-                        </ui:Button>
-                    </StackPanel>
+                            <ui:Button Padding="8,4" Margin="2,0" CornerRadius="4" FontSize="11"
+                                       Command="{Binding SetFilterCategoryCommand}" CommandParameter="Documents"
+                                       Appearance="Secondary">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="📄 Belgeler "/>
+                                    <TextBlock Text="{Binding DocumentGroupCount, StringFormat='({0})'}" Foreground="{DynamicResource DsYellowBrush}" FontWeight="Bold"/>
+                                </StackPanel>
+                            </ui:Button>
+                        </StackPanel>
+                    </ScrollViewer>
 
                     <!-- Thumbnail Zoom Slider (Visible in Grid mode) -->
                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0"
@@ -166,36 +168,71 @@
                 </Grid>
             </Border>
 
-            <!-- Row 2: Global Selection Actions Toolbar -->
-            <Border Grid.Row="2" Background="{DynamicResource DsSurface0Brush}" Padding="12,6" Margin="0,0,0,4">
+            <!-- Row 2: Prominent TOPLU SEÇİM ASİSTANI (Batch Selection Assistant Toolbar) -->
+            <Border Grid.Row="2" Background="{DynamicResource DsSurface0Brush}" Padding="12,8" Margin="0,0,0,4"
+                    BorderBrush="{DynamicResource DsBlueBrush}" BorderThickness="0,1,0,1">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <ui:Button Content="Tümünü Seç" Appearance="Secondary" Padding="10,4" Margin="2,0"
-                               CornerRadius="4" FontSize="11"
-                               Command="{Binding SelectAllDuplicatesCommand}"/>
-                    <ui:Button Grid.Column="1" Content="Seçimi Kaldır" Appearance="Secondary" Padding="10,4" Margin="2,0"
-                               CornerRadius="4" FontSize="11"
-                               Command="{Binding DeselectAllCommand}"/>
-                    <ui:Button Grid.Column="2" Content="Seçimi Ters Çevir" Appearance="Secondary" Padding="10,4" Margin="2,0"
-                               CornerRadius="4" FontSize="11"
-                               Command="{Binding InvertSelectionCommand}"/>
-                    <ui:Button Grid.Column="3" Content="🧠 Akıllı Seçim" Appearance="Primary" Padding="10,4" Margin="2,0"
-                               CornerRadius="4" FontSize="11"
-                               Command="{Binding ApplySmartSelectionCommand}"/>
+                    <!-- Batch Selection Action Buttons -->
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="{DynamicResource DsBlueBrush}" CornerRadius="4" Padding="8,4" Margin="0,0,8,0" VerticalAlignment="Center">
+                            <TextBlock Text="🎯 TOPLU SEÇİM" Foreground="{DynamicResource DsCrustBrush}" FontSize="11" FontWeight="Bold"/>
+                        </Border>
 
-                    <TextBlock Grid.Column="5" VerticalAlignment="Center" Foreground="{DynamicResource DsSubtext0Brush}" FontSize="11">
-                        <Run Text="Gösterilen: "/>
-                        <Run Text="{Binding DisplayGroups.Count, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource DsBlueBrush}"/>
-                        <Run Text=" grup"/>
-                    </TextBlock>
+                        <ui:Button Content="⚡ Tüm Kopyaları Seç (1 Bırak)" Appearance="Primary" Padding="12,6" Margin="3,2"
+                                   CornerRadius="6" FontSize="11" FontWeight="SemiBold"
+                                   Command="{Binding SelectKeepFirstAllCommand}"
+                                   ToolTip="Her gruptan 1 orijinal dosya korur, kalan tüm kopyaları silinmek üzere işaretler."/>
+
+                        <ui:Button Content="📐 En Yüksek Çözünürlüğü Koru" Appearance="Secondary" Padding="10,6" Margin="3,2"
+                                   CornerRadius="6" FontSize="11"
+                                   Command="{Binding SelectKeepHighestQualityAllCommand}"
+                                   ToolTip="Her gruptaki en net / yüksek çözünürlüklü videoyu/resmi korur, düşük kopyaları silmeye işaretler."/>
+
+                        <ui:Button Content="🕒 En Yeniyi Koru" Appearance="Secondary" Padding="10,6" Margin="3,2"
+                                   CornerRadius="6" FontSize="11"
+                                   Command="{Binding SelectKeepNewestAllCommand}"
+                                   ToolTip="En son oluşturulmuş/düzenlenmiş dosyayı korur, eskileri işaretler."/>
+
+                        <ui:Button Content="⏳ En Eskiyi Koru" Appearance="Secondary" Padding="10,6" Margin="3,2"
+                                   CornerRadius="6" FontSize="11"
+                                   Command="{Binding SelectKeepOldestAllCommand}"
+                                   ToolTip="En eski oluşturulmuş orijinal dosyayı korur, sonradan gelen kopyaları işaretler."/>
+
+                        <ui:Button Content="🏷️ En Kısa İsimliyi Koru" Appearance="Secondary" Padding="10,6" Margin="3,2"
+                                   CornerRadius="6" FontSize="11"
+                                   Command="{Binding SelectKeepShortestNameAllCommand}"
+                                   ToolTip="Dosya adında ' (1)' veya ' - Kopya' eki olmayan orijinal temiz isimli dosyayı korur."/>
+
+                        <ui:Button Content="📁 Klasöre Göre Seç..." Appearance="Secondary" Padding="10,6" Margin="3,2"
+                                   CornerRadius="6" FontSize="11"
+                                   Command="{Binding SelectByFolderPromptCommand}"
+                                   ToolTip="Belirli bir klasördeki tüm kopya dosyaları topluca işaretler."/>
+
+                        <ui:Button Content="🔄 Tersine Çevir" Appearance="Secondary" Padding="8,6" Margin="3,2"
+                                   CornerRadius="6" FontSize="11"
+                                   Command="{Binding InvertSelectionCommand}"
+                                   ToolTip="Tüm gruplardaki seçimleri tersine çevirir."/>
+
+                        <ui:Button Content="❌ Temizle" Appearance="Secondary" Padding="8,6" Margin="3,2"
+                                   CornerRadius="6" FontSize="11"
+                                   Command="{Binding DeselectAllCommand}"
+                                   ToolTip="Tüm seçimleri kaldırır."/>
+                    </WrapPanel>
+
+                    <!-- Group Count Badge on Right -->
+                    <Border Grid.Column="1" VerticalAlignment="Center" Background="{DynamicResource DsSurface1Brush}" 
+                            CornerRadius="4" Padding="10,6" Margin="8,0,0,0">
+                        <TextBlock Foreground="{DynamicResource DsSubtext0Brush}" FontSize="11">
+                            <Run Text="Gösterilen: "/>
+                            <Run Text="{Binding DisplayGroups.Count, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource DsBlueBrush}"/>
+                            <Run Text=" grup"/>
+                        </TextBlock>
+                    </Border>
                 </Grid>
             </Border>
 
@@ -290,8 +327,14 @@
                                                                 <RowDefinition Height="Auto"/>
                                                             </Grid.RowDefinitions>
 
-                                                            <!-- Status Badge -->
-                                                            <Border Grid.Row="0" HorizontalAlignment="Stretch" Margin="0,0,0,6" CornerRadius="4" Padding="4,2">
+                                                            <!-- Status Badge (Click to Toggle Selection) -->
+                                                            <Border Grid.Row="0" HorizontalAlignment="Stretch" Margin="0,0,0,6" CornerRadius="4" Padding="6,3"
+                                                                    Cursor="Hand" ToolTip="Tıklayarak durumu değiştirin (Saklanan / Silinecek)">
+                                                                <Border.InputBindings>
+                                                                    <MouseBinding Gesture="LeftClick" 
+                                                                                  Command="{Binding DataContext.ToggleFileSelectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                                  CommandParameter="{Binding}"/>
+                                                                </Border.InputBindings>
                                                                 <Border.Style>
                                                                     <Style TargetType="Border">
                                                                         <Setter Property="Background" Value="#30A6E3A1"/>
@@ -325,7 +368,7 @@
                                                                     </TextBlock>
 
                                                                     <!-- Direct Selection Checkbox -->
-                                                                    <CheckBox Grid.Column="1" IsChecked="{Binding IsSelected}" 
+                                                                    <CheckBox Grid.Column="1" IsChecked="{Binding IsSelected, Mode=TwoWay}" 
                                                                               VerticalAlignment="Center" Margin="0"/>
                                                                 </Grid>
                                                             </Border>

@@ -128,7 +128,6 @@ public partial class ScanResultsViewModel : ObservableObject
     {
         if (file == null) return;
         file.IsSelected = !file.IsSelected;
-        UpdateDisplayGroups();
         UpdateSelectedCount();
     }
 
@@ -142,7 +141,6 @@ public partial class ScanResultsViewModel : ObservableObject
             file.IsSelected = !isFirst;
             isFirst = false;
         }
-        UpdateDisplayGroups();
         UpdateSelectedCount();
     }
 
@@ -160,7 +158,6 @@ public partial class ScanResultsViewModel : ObservableObject
         {
             file.IsSelected = (file != best);
         }
-        UpdateDisplayGroups();
         UpdateSelectedCount();
     }
 
@@ -173,7 +170,6 @@ public partial class ScanResultsViewModel : ObservableObject
         {
             file.IsSelected = (file != newest);
         }
-        UpdateDisplayGroups();
         UpdateSelectedCount();
     }
 
@@ -186,7 +182,6 @@ public partial class ScanResultsViewModel : ObservableObject
         {
             file.IsSelected = (file != oldest);
         }
-        UpdateDisplayGroups();
         UpdateSelectedCount();
     }
 
@@ -195,7 +190,6 @@ public partial class ScanResultsViewModel : ObservableObject
     {
         if (group == null) return;
         foreach (var file in group.Files) file.IsSelected = true;
-        UpdateDisplayGroups();
         UpdateSelectedCount();
     }
 
@@ -204,8 +198,174 @@ public partial class ScanResultsViewModel : ObservableObject
     {
         if (group == null) return;
         foreach (var file in group.Files) file.IsSelected = false;
-        UpdateDisplayGroups();
         UpdateSelectedCount();
+    }
+
+    // ==========================================
+    // GLOBAL TOPLU SEÇİM ASİSTANI (BATCH SELECTION)
+    // ==========================================
+
+    [RelayCommand]
+    public void SelectKeepFirstAll()
+    {
+        foreach (var group in DuplicateGroups)
+        {
+            bool isFirst = true;
+            foreach (var file in group.Files)
+            {
+                file.IsSelected = !isFirst;
+                isFirst = false;
+            }
+        }
+        UpdateSelectedCount();
+        StatusMessage = $"⚡ Her grupta 1 orijinal korundu, {SelectedCount} kopya silinmek üzere işaretlendi.";
+    }
+
+    [RelayCommand]
+    public void SelectKeepHighestQualityAll()
+    {
+        foreach (var group in DuplicateGroups)
+        {
+            if (group.Files.Count == 0) continue;
+            var best = group.Files
+                .OrderByDescending(f => (f.ImageWidth ?? 0) * (f.ImageHeight ?? 0))
+                .ThenByDescending(f => f.AudioBitrate ?? 0)
+                .ThenByDescending(f => f.FileSize)
+                .FirstOrDefault();
+
+            foreach (var file in group.Files)
+            {
+                file.IsSelected = (file != best);
+            }
+        }
+        UpdateSelectedCount();
+        StatusMessage = $"📐 En yüksek çözünürlüklü/kaliteli dosyalar korundu, {SelectedCount} kopya silinmek üzere işaretlendi.";
+    }
+
+    [RelayCommand]
+    public void SelectKeepNewestAll()
+    {
+        foreach (var group in DuplicateGroups)
+        {
+            if (group.Files.Count == 0) continue;
+            var newest = group.Files.OrderByDescending(f => f.ModifiedDate).FirstOrDefault();
+            foreach (var file in group.Files)
+            {
+                file.IsSelected = (file != newest);
+            }
+        }
+        UpdateSelectedCount();
+        StatusMessage = $"🕒 En yeni dosyalar korundu, {SelectedCount} eski kopya silinmek üzere işaretlendi.";
+    }
+
+    [RelayCommand]
+    public void SelectKeepOldestAll()
+    {
+        foreach (var group in DuplicateGroups)
+        {
+            if (group.Files.Count == 0) continue;
+            var oldest = group.Files.OrderBy(f => f.ModifiedDate).FirstOrDefault();
+            foreach (var file in group.Files)
+            {
+                file.IsSelected = (file != oldest);
+            }
+        }
+        UpdateSelectedCount();
+        StatusMessage = $"⏳ En eski (orijinal) dosyalar korundu, {SelectedCount} yeni kopya silinmek üzere işaretlendi.";
+    }
+
+    [RelayCommand]
+    public void SelectKeepShortestNameAll()
+    {
+        foreach (var group in DuplicateGroups)
+        {
+            if (group.Files.Count == 0) continue;
+            var shortest = group.Files.OrderBy(f => f.FileName.Length).FirstOrDefault();
+            foreach (var file in group.Files)
+            {
+                file.IsSelected = (file != shortest);
+            }
+        }
+        UpdateSelectedCount();
+        StatusMessage = $"🏷️ En kısa isimli (orijinal) dosyalar korundu, {SelectedCount} kopya işaretlendi.";
+    }
+
+    [RelayCommand]
+    public void SelectByFolderPrompt()
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "İçindeki Kopyaların Silinmesi İstenen Klasörü Seçin"
+        };
+
+        if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
+        {
+            string targetFolder = dialog.FolderName;
+            int marked = 0;
+            foreach (var group in DuplicateGroups)
+            {
+                // Ensure we never select ALL files in a group
+                var inFolder = group.Files.Where(f => f.FullPath.StartsWith(targetFolder, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (inFolder.Count < group.Files.Count)
+                {
+                    foreach (var file in inFolder)
+                    {
+                        file.IsSelected = true;
+                        marked++;
+                    }
+                }
+                else if (inFolder.Count == group.Files.Count && group.Files.Count > 1)
+                {
+                    // If all files in group are in this folder, keep the first one
+                    for (int i = 0; i < group.Files.Count; i++)
+                    {
+                        group.Files[i].IsSelected = (i > 0);
+                        if (i > 0) marked++;
+                    }
+                }
+            }
+            UpdateSelectedCount();
+            StatusMessage = $"📁 '{Path.GetFileName(targetFolder)}' klasöründeki {marked} kopya dosya işaretlendi.";
+        }
+    }
+
+    [RelayCommand]
+    public void SelectAllFiles()
+    {
+        foreach (var group in DuplicateGroups)
+            foreach (var file in group.Files)
+                file.IsSelected = true;
+        UpdateSelectedCount();
+        StatusMessage = $"⚠️ Tüm dosyalar ({SelectedCount}) işaretlendi.";
+    }
+
+    [RelayCommand]
+    public void DeselectAll()
+    {
+        foreach (var group in DuplicateGroups)
+            foreach (var file in group.Files)
+                file.IsSelected = false;
+        UpdateSelectedCount();
+        StatusMessage = "Tüm seçimler kaldırıldı.";
+    }
+
+    [RelayCommand]
+    public void InvertSelection()
+    {
+        foreach (var group in DuplicateGroups)
+            foreach (var file in group.Files)
+                file.IsSelected = !file.IsSelected;
+        UpdateSelectedCount();
+        StatusMessage = $"Seçimler tersine çevrildi ({SelectedCount} dosya seçili).";
+    }
+
+    [RelayCommand]
+    public void ApplySmartSelection()
+    {
+        var rules = _selectionAssistant.GetDefaultRules();
+        _selectionAssistant.ApplyRules(DuplicateGroups, rules);
+        UpdateSelectedCount();
+        StatusMessage = $"🧠 Akıllı seçim uygulandı ({SelectedCount} dosya silinmeye işaretlendi).";
     }
 
     partial void OnSearchFilterChanged(string value) => UpdateDisplayGroups();
@@ -278,6 +438,21 @@ public partial class ScanResultsViewModel : ObservableObject
         DuplicateGroups = result.Groups;
         TotalDuplicates = result.TotalDuplicatesFound;
 
+        // Subscribe to live property changes on every file for instant counter updates
+        foreach (var group in DuplicateGroups)
+        {
+            foreach (var file in group.Files)
+            {
+                file.PropertyChanged += (s, e) =>
+                {
+                    if (e.PropertyName == nameof(ScannedFile.IsSelected))
+                    {
+                        UpdateSelectedCount();
+                    }
+                };
+            }
+        }
+
         ImageGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => ThumbnailService.IsImageFile(f.FullPath)));
         VideoGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => ThumbnailService.IsVideoFile(f.FullPath)));
         var audioExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mp3", ".flac", ".wav", ".m4a", ".aac", ".ogg", ".wma", ".opus" };
@@ -285,16 +460,20 @@ public partial class ScanResultsViewModel : ObservableObject
         var docExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt" };
         DocumentGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => docExts.Contains(f.Extension)));
 
+        // Automatically set optimal view mode
         if (ImageGroupCount > 0 || VideoGroupCount > 0)
         {
             SelectedViewMode = "Grid";
+            // AUTOMATIC BATCH SELECTION: For videos & images, automatically preserve highest quality / resolution
+            SelectKeepHighestQualityAll();
         }
         else
         {
             SelectedViewMode = "List";
+            // AUTOMATIC BATCH SELECTION: For generic files, keep 1 original per group
+            SelectKeepFirstAll();
         }
 
-        UpdateDisplayGroups();
         UpdateDisplayGroups();
         UpdateSelectedCount();
     }
@@ -306,51 +485,6 @@ public partial class ScanResultsViewModel : ObservableObject
             PreviewFile1 = value.Files[0];
             PreviewFile2 = value.Files[1];
         }
-    }
-
-    [RelayCommand]
-    private void SelectAllDuplicates()
-    {
-        foreach (var group in DuplicateGroups)
-        {
-            bool isFirst = true;
-            foreach (var file in group.Files)
-            {
-                file.IsSelected = !isFirst;
-                isFirst = false;
-            }
-        }
-        UpdateDisplayGroups();
-        UpdateSelectedCount();
-    }
-
-    [RelayCommand]
-    private void DeselectAll()
-    {
-        foreach (var group in DuplicateGroups)
-            foreach (var file in group.Files)
-                file.IsSelected = false;
-        UpdateDisplayGroups();
-        UpdateSelectedCount();
-    }
-
-    [RelayCommand]
-    private void InvertSelection()
-    {
-        foreach (var group in DuplicateGroups)
-            foreach (var file in group.Files)
-                file.IsSelected = !file.IsSelected;
-        UpdateDisplayGroups();
-        UpdateSelectedCount();
-    }
-
-    [RelayCommand]
-    private void ApplySmartSelection()
-    {
-        var rules = _selectionAssistant.GetDefaultRules();
-        _selectionAssistant.ApplyRules(DuplicateGroups, rules);
-        UpdateDisplayGroups();
-        UpdateSelectedCount();
     }
 
     [RelayCommand]
