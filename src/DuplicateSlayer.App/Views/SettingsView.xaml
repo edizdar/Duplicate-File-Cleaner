@@ -136,14 +136,14 @@
             <!-- About -->
             <Border Style="{DynamicResource DsCard}">
                 <StackPanel HorizontalAlignment="Center">
-                    <TextBlock Text="🔍 DuplicateSlayer" 
+                    <TextBlock Text="🔍 Duplicate File Cleaner" 
                                Style="{DynamicResource DsTitleText}" FontSize="18"
                                HorizontalAlignment="Center"/>
                     <TextBlock HorizontalAlignment="Center" Margin="0,4,0,0">
                         <Run Text="Sürüm " Foreground="{DynamicResource DsSubtext0Brush}"/>
                         <Run Text="{Binding AppVersion}" Foreground="{DynamicResource DsBlueBrush}"/>
                     </TextBlock>
-                    <TextBlock Text="Gelişmiş Kopya Dosya Bulucu" 
+                    <TextBlock Text="Yinelenen Dosya Temizleyici" 
                                Style="{DynamicResource DsBodyText}"
                                HorizontalAlignment="Center" Margin="0,2"/>
                 </StackPanel>

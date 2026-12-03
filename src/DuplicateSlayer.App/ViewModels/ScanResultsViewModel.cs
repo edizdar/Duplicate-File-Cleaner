@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.IO;
@@ -6,6 +7,7 @@ using DuplicateSlayer.App.Services;
 using DuplicateSlayer.Core.Enums;
 using DuplicateSlayer.Core.Interfaces;
 using DuplicateSlayer.Core.Models;
+using DuplicateSlayer.FileOps;
 
 namespace DuplicateSlayer.App.ViewModels;
 
@@ -16,6 +18,10 @@ public partial class ScanResultsViewModel : ObservableObject
 {
     private readonly IFileHandler _fileHandler;
     private readonly ISelectionAssistant _selectionAssistant;
+    private readonly IReportGenerator _reportGenerator;
+    private readonly IUndoService _undoService;
+    private readonly HashSet<string> _affectedDirectories = new(StringComparer.OrdinalIgnoreCase);
+    private bool _isBatchUpdating;
 
     [ObservableProperty]
     private ScanResult? _currentResult;
@@ -89,10 +95,16 @@ public partial class ScanResultsViewModel : ObservableObject
     [ObservableProperty]
     private int _documentGroupCount;
 
-    public ScanResultsViewModel(IFileHandler fileHandler, ISelectionAssistant selectionAssistant)
+    public ScanResultsViewModel(
+        IFileHandler fileHandler,
+        ISelectionAssistant selectionAssistant,
+        IReportGenerator reportGenerator,
+        IUndoService undoService)
     {
         _fileHandler = fileHandler;
         _selectionAssistant = selectionAssistant;
+        _reportGenerator = reportGenerator;
+        _undoService = undoService;
     }
 
     [RelayCommand]
@@ -208,85 +220,95 @@ public partial class ScanResultsViewModel : ObservableObject
     [RelayCommand]
     public void SelectKeepFirstAll()
     {
-        foreach (var group in DuplicateGroups)
+        RunBatchSelection(() =>
         {
-            bool isFirst = true;
-            foreach (var file in group.Files)
+            foreach (var group in DuplicateGroups)
             {
-                file.IsSelected = !isFirst;
-                isFirst = false;
+                bool isFirst = true;
+                foreach (var file in group.Files)
+                {
+                    file.IsSelected = !isFirst;
+                    isFirst = false;
+                }
             }
-        }
-        UpdateSelectedCount();
+        });
         StatusMessage = $"⚡ Her grupta 1 orijinal korundu, {SelectedCount} kopya silinmek üzere işaretlendi.";
     }
 
     [RelayCommand]
     public void SelectKeepHighestQualityAll()
     {
-        foreach (var group in DuplicateGroups)
+        RunBatchSelection(() =>
         {
-            if (group.Files.Count == 0) continue;
-            var best = group.Files
-                .OrderByDescending(f => (f.ImageWidth ?? 0) * (f.ImageHeight ?? 0))
-                .ThenByDescending(f => f.AudioBitrate ?? 0)
-                .ThenByDescending(f => f.FileSize)
-                .FirstOrDefault();
-
-            foreach (var file in group.Files)
+            foreach (var group in DuplicateGroups)
             {
-                file.IsSelected = (file != best);
+                if (group.Files.Count == 0) continue;
+                var best = group.Files
+                    .OrderByDescending(f => (f.ImageWidth ?? 0) * (f.ImageHeight ?? 0))
+                    .ThenByDescending(f => f.AudioBitrate ?? 0)
+                    .ThenByDescending(f => f.FileSize)
+                    .FirstOrDefault();
+
+                foreach (var file in group.Files)
+                {
+                    file.IsSelected = (file != best);
+                }
             }
-        }
-        UpdateSelectedCount();
+        });
         StatusMessage = $"📐 En yüksek çözünürlüklü/kaliteli dosyalar korundu, {SelectedCount} kopya silinmek üzere işaretlendi.";
     }
 
     [RelayCommand]
     public void SelectKeepNewestAll()
     {
-        foreach (var group in DuplicateGroups)
+        RunBatchSelection(() =>
         {
-            if (group.Files.Count == 0) continue;
-            var newest = group.Files.OrderByDescending(f => f.ModifiedDate).FirstOrDefault();
-            foreach (var file in group.Files)
+            foreach (var group in DuplicateGroups)
             {
-                file.IsSelected = (file != newest);
+                if (group.Files.Count == 0) continue;
+                var newest = group.Files.OrderByDescending(f => f.ModifiedDate).FirstOrDefault();
+                foreach (var file in group.Files)
+                {
+                    file.IsSelected = (file != newest);
+                }
             }
-        }
-        UpdateSelectedCount();
+        });
         StatusMessage = $"🕒 En yeni dosyalar korundu, {SelectedCount} eski kopya silinmek üzere işaretlendi.";
     }
 
     [RelayCommand]
     public void SelectKeepOldestAll()
     {
-        foreach (var group in DuplicateGroups)
+        RunBatchSelection(() =>
         {
-            if (group.Files.Count == 0) continue;
-            var oldest = group.Files.OrderBy(f => f.ModifiedDate).FirstOrDefault();
-            foreach (var file in group.Files)
+            foreach (var group in DuplicateGroups)
             {
-                file.IsSelected = (file != oldest);
+                if (group.Files.Count == 0) continue;
+                var oldest = group.Files.OrderBy(f => f.ModifiedDate).FirstOrDefault();
+                foreach (var file in group.Files)
+                {
+                    file.IsSelected = (file != oldest);
+                }
             }
-        }
-        UpdateSelectedCount();
+        });
         StatusMessage = $"⏳ En eski (orijinal) dosyalar korundu, {SelectedCount} yeni kopya silinmek üzere işaretlendi.";
     }
 
     [RelayCommand]
     public void SelectKeepShortestNameAll()
     {
-        foreach (var group in DuplicateGroups)
+        RunBatchSelection(() =>
         {
-            if (group.Files.Count == 0) continue;
-            var shortest = group.Files.OrderBy(f => f.FileName.Length).FirstOrDefault();
-            foreach (var file in group.Files)
+            foreach (var group in DuplicateGroups)
             {
-                file.IsSelected = (file != shortest);
+                if (group.Files.Count == 0) continue;
+                var shortest = group.Files.OrderBy(f => f.FileName.Length).FirstOrDefault();
+                foreach (var file in group.Files)
+                {
+                    file.IsSelected = (file != shortest);
+                }
             }
-        }
-        UpdateSelectedCount();
+        });
         StatusMessage = $"🏷️ En kısa isimli (orijinal) dosyalar korundu, {SelectedCount} kopya işaretlendi.";
     }
 
@@ -301,74 +323,101 @@ public partial class ScanResultsViewModel : ObservableObject
         if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
         {
             string targetFolder = dialog.FolderName;
+            string normalizedPrefix = Path.TrimEndingDirectorySeparator(Path.GetFullPath(targetFolder)) + Path.DirectorySeparatorChar;
             int marked = 0;
-            foreach (var group in DuplicateGroups)
+            RunBatchSelection(() =>
             {
-                // Ensure we never select ALL files in a group
-                var inFolder = group.Files.Where(f => f.FullPath.StartsWith(targetFolder, StringComparison.OrdinalIgnoreCase)).ToList();
-                if (inFolder.Count < group.Files.Count)
+                foreach (var group in DuplicateGroups)
                 {
-                    foreach (var file in inFolder)
+                    // Ensure we never select ALL files in a group
+                    var inFolder = group.Files.Where(f =>
+                        Path.GetFullPath(f.FullPath).StartsWith(normalizedPrefix, StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (inFolder.Count < group.Files.Count)
                     {
-                        file.IsSelected = true;
-                        marked++;
+                        foreach (var file in inFolder)
+                        {
+                            file.IsSelected = true;
+                            marked++;
+                        }
+                    }
+                    else if (inFolder.Count == group.Files.Count && group.Files.Count > 1)
+                    {
+                        // If all files in group are in this folder, keep the first one
+                        for (int i = 0; i < group.Files.Count; i++)
+                        {
+                            group.Files[i].IsSelected = (i > 0);
+                            if (i > 0) marked++;
+                        }
                     }
                 }
-                else if (inFolder.Count == group.Files.Count && group.Files.Count > 1)
-                {
-                    // If all files in group are in this folder, keep the first one
-                    for (int i = 0; i < group.Files.Count; i++)
-                    {
-                        group.Files[i].IsSelected = (i > 0);
-                        if (i > 0) marked++;
-                    }
-                }
-            }
-            UpdateSelectedCount();
-            StatusMessage = $"📁 '{Path.GetFileName(targetFolder)}' klasöründeki {marked} kopya dosya işaretlendi.";
+            });
+            StatusMessage = $"📁 '{Path.GetFileName(Path.TrimEndingDirectorySeparator(targetFolder))}' klasöründeki {marked} kopya dosya işaretlendi.";
         }
     }
 
     [RelayCommand]
     public void SelectAllFiles()
     {
-        foreach (var group in DuplicateGroups)
-            foreach (var file in group.Files)
-                file.IsSelected = true;
-        UpdateSelectedCount();
+        RunBatchSelection(() =>
+        {
+            foreach (var group in DuplicateGroups)
+                foreach (var file in group.Files)
+                    file.IsSelected = true;
+        });
         StatusMessage = $"⚠️ Tüm dosyalar ({SelectedCount}) işaretlendi.";
     }
 
     [RelayCommand]
     public void DeselectAll()
     {
-        foreach (var group in DuplicateGroups)
-            foreach (var file in group.Files)
-                file.IsSelected = false;
-        UpdateSelectedCount();
+        RunBatchSelection(() =>
+        {
+            foreach (var group in DuplicateGroups)
+                foreach (var file in group.Files)
+                    file.IsSelected = false;
+        });
         StatusMessage = "Tüm seçimler kaldırıldı.";
     }
 
     [RelayCommand]
     public void InvertSelection()
     {
-        foreach (var group in DuplicateGroups)
-            foreach (var file in group.Files)
-                file.IsSelected = !file.IsSelected;
-        UpdateSelectedCount();
+        RunBatchSelection(() =>
+        {
+            foreach (var group in DuplicateGroups)
+                foreach (var file in group.Files)
+                    file.IsSelected = !file.IsSelected;
+        });
         StatusMessage = $"Seçimler tersine çevrildi ({SelectedCount} dosya seçili).";
     }
 
     [RelayCommand]
     public void ApplySmartSelection()
     {
-        var rules = _selectionAssistant.GetDefaultRules();
-        _selectionAssistant.ApplyRules(DuplicateGroups, rules);
-        UpdateSelectedCount();
+        RunBatchSelection(() =>
+        {
+            var rules = _selectionAssistant.GetDefaultRules();
+            _selectionAssistant.ApplyRules(DuplicateGroups, rules);
+        });
         StatusMessage = $"🧠 Akıllı seçim uygulandı ({SelectedCount} dosya silinmeye işaretlendi).";
     }
 
+    private void RunBatchSelection(Action action)
+    {
+        _isBatchUpdating = true;
+        try
+        {
+            action();
+        }
+        finally
+        {
+            _isBatchUpdating = false;
+            UpdateSelectedCount();
+        }
+    }
+
     partial void OnSearchFilterChanged(string value) => UpdateDisplayGroups();
+    partial void OnSortByChanged(string value) => UpdateDisplayGroups();
 
     public void UpdateDisplayGroups()
     {
@@ -399,6 +448,14 @@ public partial class ScanResultsViewModel : ObservableObject
                 f.FileName.Contains(SearchFilter, StringComparison.OrdinalIgnoreCase) ||
                 f.DirectoryPath.Contains(SearchFilter, StringComparison.OrdinalIgnoreCase)));
         }
+
+        query = SortBy switch
+        {
+            "Count" => query.OrderByDescending(g => g.Files.Count),
+            "Name" => query.OrderBy(g => g.Files.FirstOrDefault()?.FileName ?? string.Empty, StringComparer.OrdinalIgnoreCase),
+            "Similarity" => query.OrderByDescending(g => g.SimilarityScore),
+            _ => query.OrderByDescending(g => g.Files.Count > 1 ? g.Files.Sum(f => f.FileSize) - g.Files[0].FileSize : 0L)
+        };
 
         DisplayGroups = new ObservableCollection<DuplicateGroup>(query);
     }
@@ -434,9 +491,9 @@ public partial class ScanResultsViewModel : ObservableObject
 
     public void LoadResults(ScanResult result)
     {
+        ThumbnailService.ClearCache();
         CurrentResult = result;
         DuplicateGroups = result.Groups;
-        TotalDuplicates = result.TotalDuplicatesFound;
 
         // Subscribe to live property changes on every file for instant counter updates
         foreach (var group in DuplicateGroups)
@@ -445,7 +502,7 @@ public partial class ScanResultsViewModel : ObservableObject
             {
                 file.PropertyChanged += (s, e) =>
                 {
-                    if (e.PropertyName == nameof(ScannedFile.IsSelected))
+                    if (!_isBatchUpdating && e.PropertyName == nameof(ScannedFile.IsSelected))
                     {
                         UpdateSelectedCount();
                     }
@@ -453,12 +510,7 @@ public partial class ScanResultsViewModel : ObservableObject
             }
         }
 
-        ImageGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => ThumbnailService.IsImageFile(f.FullPath)));
-        VideoGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => ThumbnailService.IsVideoFile(f.FullPath)));
-        var audioExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mp3", ".flac", ".wav", ".m4a", ".aac", ".ogg", ".wma", ".opus" };
-        AudioGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => audioExts.Contains(f.Extension)));
-        var docExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt" };
-        DocumentGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => docExts.Contains(f.Extension)));
+        UpdateGroupStatistics();
 
         // Automatically set optimal view mode
         if (ImageGroupCount > 0 || VideoGroupCount > 0)
@@ -501,29 +553,52 @@ public partial class ScanResultsViewModel : ObservableObject
             return;
         }
 
+        // Duplicate Cleaner 5-style Safety Guard: warn if all files in any group are selected
+        int fullySelectedGroups = DuplicateGroups.Count(g => g.Files.Count > 0 && g.Files.All(f => f.IsSelected));
+        if (fullySelectedGroups > 0)
+        {
+            var confirm = MessageBox.Show(
+                $"⚠️ DİKKAT: {fullySelectedGroups} gruptaki TÜM kopyalar silinmek üzere işaretlenmiş!\n\n" +
+                "Devam ederseniz bu dosyaların hiçbir kopyası kalmayacak.\n" +
+                "Yine de çöp kutusuna göndermek istiyor musunuz?",
+                "Tüm Kopyalar Seçili — Güvenlik Uyarısı",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (confirm != MessageBoxResult.Yes)
+            {
+                StatusMessage = "🛡️ Güvenlik uyarısı nedeniyle silme işlemi iptal edildi.";
+                return;
+            }
+        }
+
         IsProcessing = true;
         StatusMessage = $"🗑️ {selectedFiles.Count} dosya siliniyor...";
-        int deleted = 0;
+        var deletedFiles = new List<ScannedFile>();
 
         try
         {
             foreach (var file in selectedFiles)
             {
                 await _fileHandler.ExecuteAsync(FileAction.RecycleBin, file, null, CancellationToken.None);
-                deleted++;
-                StatusMessage = $"🗑️ Siliniyor... {deleted}/{selectedFiles.Count}";
+                deletedFiles.Add(file);
+                if (!string.IsNullOrEmpty(file.DirectoryPath))
+                    _affectedDirectories.Add(file.DirectoryPath);
+                StatusMessage = $"🗑️ Siliniyor... {deletedFiles.Count}/{selectedFiles.Count}";
             }
 
-            StatusMessage = $"✅ {deleted} dosya çöp kutusuna gönderildi!";
-            // Remove deleted files from groups
-            RemoveDeletedFiles(selectedFiles);
+            StatusMessage = $"✅ {deletedFiles.Count} dosya çöp kutusuna gönderildi!";
         }
         catch (Exception ex)
         {
-            StatusMessage = $"❌ Hata: {ex.Message}";
+            StatusMessage = $"❌ Hata ({deletedFiles.Count}/{selectedFiles.Count} silindi): {ex.Message}";
         }
         finally
         {
+            if (deletedFiles.Count > 0)
+            {
+                RemoveDeletedFiles(deletedFiles);
+            }
             IsProcessing = false;
         }
     }
@@ -546,25 +621,30 @@ public partial class ScanResultsViewModel : ObservableObject
         if (selectedFiles.Count == 0) return;
 
         IsProcessing = true;
-        int moved = 0;
+        var movedFiles = new List<ScannedFile>();
 
         try
         {
             foreach (var file in selectedFiles)
             {
                 await _fileHandler.ExecuteAsync(FileAction.MoveToFolder, file, dialog.FolderName, CancellationToken.None);
-                moved++;
-                StatusMessage = $"📦 Taşınıyor... {moved}/{selectedFiles.Count}";
+                movedFiles.Add(file);
+                if (!string.IsNullOrEmpty(file.DirectoryPath))
+                    _affectedDirectories.Add(file.DirectoryPath);
+                StatusMessage = $"📦 Taşınıyor... {movedFiles.Count}/{selectedFiles.Count}";
             }
-            StatusMessage = $"✅ {moved} dosya taşındı!";
-            RemoveDeletedFiles(selectedFiles);
+            StatusMessage = $"✅ {movedFiles.Count} dosya taşındı!";
         }
         catch (Exception ex)
         {
-            StatusMessage = $"❌ Hata: {ex.Message}";
+            StatusMessage = $"❌ Hata ({movedFiles.Count}/{selectedFiles.Count} taşındı): {ex.Message}";
         }
         finally
         {
+            if (movedFiles.Count > 0)
+            {
+                RemoveDeletedFiles(movedFiles);
+            }
             IsProcessing = false;
         }
     }
@@ -587,7 +667,10 @@ public partial class ScanResultsViewModel : ObservableObject
             foreach (var file in selectedFiles)
             {
                 var group = DuplicateGroups.FirstOrDefault(g => g.Files.Contains(file));
-                var representative = group?.Representative ?? group?.Files.FirstOrDefault(f => !f.IsSelected);
+                if (group == null) continue;
+
+                var representative = group.Files.FirstOrDefault(f => !f.IsSelected && !ReferenceEquals(f, file))
+                    ?? (group.Representative != null && !ReferenceEquals(group.Representative, file) ? group.Representative : null);
                 if (representative == null) continue;
 
                 await _fileHandler.ExecuteAsync(FileAction.HardLink, file, representative.FullPath, CancellationToken.None);
@@ -607,10 +690,127 @@ public partial class ScanResultsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ExportReport()
+    private async Task ExportReportAsync()
     {
-        // TODO: Open report dialog
-        StatusMessage = "📊 Rapor dışa aktarılıyor...";
+        if (CurrentResult == null || DuplicateGroups.Count == 0)
+        {
+            StatusMessage = "⚠️ Dışa aktarılacak tarama sonucu yok.";
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Tarama Raporunu Kaydet",
+            FileName = $"DuplicateFileCleaner_Rapor_{DateTime.Now:yyyyMMdd_HHmm}",
+            Filter = "HTML Raporu (*.html)|*.html|CSV Tablosu (*.csv)|*.csv|JSON Verisi (*.json)|*.json",
+            DefaultExt = ".html"
+        };
+
+        if (dialog.ShowDialog() != true) return;
+
+        IsProcessing = true;
+        try
+        {
+            string ext = Path.GetExtension(dialog.FileName).ToLowerInvariant();
+            switch (ext)
+            {
+                case ".csv":
+                    await _reportGenerator.GenerateCsvReportAsync(CurrentResult, dialog.FileName);
+                    break;
+                case ".json":
+                    await _reportGenerator.GenerateJsonReportAsync(CurrentResult, dialog.FileName);
+                    break;
+                default:
+                    await _reportGenerator.GenerateHtmlReportAsync(CurrentResult, dialog.FileName);
+                    break;
+            }
+
+            StatusMessage = $"📊 Rapor kaydedildi: {Path.GetFileName(dialog.FileName)}";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"❌ Rapor hatası: {ex.Message}";
+        }
+        finally
+        {
+            IsProcessing = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task UndoLastActionAsync()
+    {
+        if (!_undoService.CanUndo)
+        {
+            StatusMessage = "ℹ️ Geri alınacak bir işlem bulunmuyor.";
+            return;
+        }
+
+        IsProcessing = true;
+        try
+        {
+            bool restored = await _undoService.UndoLastOperationAsync();
+            StatusMessage = restored
+                ? "↩️ Son dosya işlemi başarıyla geri alındı!"
+                : "⚠️ Son işlem geri alınamadı (dosya çöp kutusundan manuel kurtarılabilir).";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"❌ Geri alma hatası: {ex.Message}";
+        }
+        finally
+        {
+            IsProcessing = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task CleanEmptyFoldersAsync()
+    {
+        if (_affectedDirectories.Count == 0)
+        {
+            StatusMessage = "ℹ️ Temizlenecek boş klasör tespit edilmedi.";
+            return;
+        }
+
+        IsProcessing = true;
+        try
+        {
+            int removed = await Task.Run(() =>
+            {
+                int count = 0;
+                // Deepest directories first so parent folders can also become empty
+                var dirs = _affectedDirectories
+                    .OrderByDescending(d => d.Length)
+                    .ToList();
+
+                foreach (var dir in dirs)
+                {
+                    try
+                    {
+                        if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+                        {
+                            Directory.Delete(dir, recursive: false);
+                            count++;
+                        }
+                    }
+                    catch
+                    {
+                        // Skip locked or protected directories
+                    }
+                }
+                return count;
+            });
+
+            _affectedDirectories.Clear();
+            StatusMessage = removed > 0
+                ? $"🧹 {removed} adet boş klasör temizlendi!"
+                : "ℹ️ Etkilenen klasörlerin hiçbiri boş değil.";
+        }
+        finally
+        {
+            IsProcessing = false;
+        }
     }
 
     private void RemoveDeletedFiles(List<ScannedFile> deletedFiles)
@@ -626,8 +826,24 @@ public partial class ScanResultsViewModel : ObservableObject
         foreach (var g in emptyGroups)
             DuplicateGroups.Remove(g);
 
+        UpdateGroupStatistics();
         UpdateDisplayGroups();
         UpdateSelectedCount();
+    }
+
+    private void UpdateGroupStatistics()
+    {
+        TotalDuplicates = DuplicateGroups.Sum(g => Math.Max(0, g.Files.Count - 1));
+        long totalWastedBytes = DuplicateGroups.Sum(g =>
+            g.Files.Count > 1 ? g.Files.Sum(f => f.FileSize) - g.Files[0].FileSize : 0L);
+        FormattedDuplicateSize = FormatSize(totalWastedBytes);
+
+        ImageGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => ThumbnailService.IsImageFile(f.FullPath)));
+        VideoGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => ThumbnailService.IsVideoFile(f.FullPath)));
+        var audioExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mp3", ".flac", ".wav", ".m4a", ".aac", ".ogg", ".wma", ".opus" };
+        AudioGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => audioExts.Contains(f.Extension)));
+        var docExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt" };
+        DocumentGroupCount = DuplicateGroups.Count(g => g.Files.Any(f => docExts.Contains(f.Extension)));
     }
 
     private void UpdateSelectedCount()

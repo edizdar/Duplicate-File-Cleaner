@@ -165,7 +165,8 @@ public partial class ScanSetupViewModel : ObservableObject
             _ => null
         };
 
-        if (!string.IsNullOrEmpty(path) && Directory.Exists(path) && !SearchPaths.Contains(path))
+        if (!string.IsNullOrEmpty(path) && Directory.Exists(path) &&
+            !SearchPaths.Any(p => p.Equals(path, StringComparison.OrdinalIgnoreCase)))
         {
             SearchPaths.Add(path);
         }
@@ -184,7 +185,7 @@ public partial class ScanSetupViewModel : ObservableObject
         {
             foreach (var folder in dialog.FolderNames)
             {
-                if (!SearchPaths.Contains(folder))
+                if (!SearchPaths.Any(p => p.Equals(folder, StringComparison.OrdinalIgnoreCase)))
                     SearchPaths.Add(folder);
             }
         }
@@ -206,7 +207,8 @@ public partial class ScanSetupViewModel : ObservableObject
             Title = "Hariç Tutulacak Klasör Seçin"
         };
 
-        if (dialog.ShowDialog() == true && !ExcludePaths.Contains(dialog.FolderName))
+        if (dialog.ShowDialog() == true &&
+            !ExcludePaths.Any(p => p.Equals(dialog.FolderName, StringComparison.OrdinalIgnoreCase)))
         {
             ExcludePaths.Add(dialog.FolderName);
         }
@@ -257,6 +259,24 @@ public partial class ScanSetupViewModel : ObservableObject
             if (MinFileSize > 0) profile.MinFileSize = MinFileSize;
             if (MaxFileSize > 0) profile.MaxFileSize = MaxFileSize;
 
+            if (!string.IsNullOrWhiteSpace(ExtensionFilter) &&
+                !ExtensionFilter.Trim().Equals("*.*", StringComparison.Ordinal) &&
+                !ExtensionFilter.Trim().Equals("*", StringComparison.Ordinal))
+            {
+                var exts = ExtensionFilter
+                    .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(e => e.StartsWith("*.", StringComparison.Ordinal) ? e[1..] : (e.StartsWith('.') ? e : "." + e))
+                    .Distinct(StringComparer.OrdinalIgnoreCase);
+                foreach (var ext in exts)
+                {
+                    profile.IncludeExtensions.Add(ext);
+                }
+            }
+
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            ElapsedTime = "00:00:00";
+            EstimatedRemaining = "--:--:--";
+
             var progress = new Progress<ScanProgress>(p =>
             {
                 ScanProgress = p.PercentComplete;
@@ -264,6 +284,7 @@ public partial class ScanSetupViewModel : ObservableObject
                 FilesProcessed = p.ProcessedFiles;
                 TotalFiles = p.TotalFiles;
                 ScanStatus = p.CurrentPhase;
+                ElapsedTime = stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
                 if (p.EstimatedTimeRemaining.HasValue)
                     EstimatedRemaining = p.EstimatedTimeRemaining.Value.ToString(@"hh\:mm\:ss");
             });

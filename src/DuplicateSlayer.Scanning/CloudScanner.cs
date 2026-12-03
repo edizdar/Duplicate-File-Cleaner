@@ -170,6 +170,9 @@ public class CloudScanner : ICloudScanner
 
     private static void DetectOneDriveFromRegistry(Action<string, string?> addAction)
     {
+        if (!OperatingSystem.IsWindows())
+            return;
+
         try
         {
             using var baseKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\OneDrive\Accounts");

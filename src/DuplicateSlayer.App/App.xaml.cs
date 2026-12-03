@@ -53,7 +53,7 @@ public partial class App : Application
         {
             Log.Fatal(args.Exception, "Dispatcher Unhandled Exception");
             args.Handled = true;
-            MessageBox.Show($"Beklenmeyen bir hata oluştu:\n{args.Exception.Message}", "DuplicateSlayer Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"Beklenmeyen bir hata oluştu:\n{args.Exception.Message}", "Duplicate File Cleaner — Hata", MessageBoxButton.OK, MessageBoxImage.Error);
         };
 
         TaskScheduler.UnobservedTaskException += (s, args) =>
@@ -73,6 +73,9 @@ public partial class App : Application
                 // Core Services
                 services.AddSingleton<IFileScanner, FileScanner>();
                 services.AddSingleton<IFileComparer, HashComparerService>();
+                services.AddSingleton<IHardLinkService, HardLinkService>();
+                services.AddSingleton<IUndoService, UndoService>();
+                services.AddSingleton<IReportGenerator, ReportGenerator>();
                 services.AddSingleton<IFileHandler, FileActionService>();
                 services.AddSingleton<ISelectionAssistant, SelectionAssistant>();
 

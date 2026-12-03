@@ -57,6 +57,8 @@ public class FileScanner : IFileScanner
 
         var candidateFiles = new List<FileInfo>();
         var archiveCandidates = new List<string>();
+        var seenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var visitedDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // -------------------------------------------------------------
         // Step 1: Discover directory entries safely
@@ -82,7 +84,7 @@ public class FileScanner : IFileScanner
                 continue;
             }
 
-            DiscoverFilesRecursively(rootPath, profile, candidateFiles, archiveCandidates, ct);
+            DiscoverFilesRecursively(rootPath, profile, candidateFiles, archiveCandidates, seenFiles, visitedDirs, ct);
         }
 
         ct.ThrowIfCancellationRequested();
@@ -215,10 +217,16 @@ public class FileScanner : IFileScanner
         ScanProfile profile,
         List<FileInfo> candidateFiles,
         List<string> archiveCandidates,
+        HashSet<string> seenFiles,
+        HashSet<string> visitedDirs,
         CancellationToken ct)
     {
         var dirQueue = new Queue<string>();
-        dirQueue.Enqueue(rootPath);
+        string normalizedRoot = Path.GetFullPath(rootPath);
+        if (visitedDirs.Add(normalizedRoot))
+        {
+            dirQueue.Enqueue(normalizedRoot);
+        }
 
         while (dirQueue.Count > 0)
         {
@@ -247,6 +255,11 @@ public class FileScanner : IFileScanner
                     {
                         var fileInfo = new FileInfo(filePath);
                         if (!fileInfo.Exists)
+                        {
+                            continue;
+                        }
+
+                        if (!seenFiles.Add(fileInfo.FullName))
                         {
                             continue;
                         }
@@ -293,10 +306,14 @@ public class FileScanner : IFileScanner
                             continue;
                         }
 
-                        // Check hidden/system directory attributes
+                        // Check hidden/system directory attributes and skip reparse points to avoid cycles
                         try
                         {
                             var dirInfo = new DirectoryInfo(subDir);
+                            if (dirInfo.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                            {
+                                continue;
+                            }
                             if (!profile.IncludeHiddenFiles && dirInfo.Attributes.HasFlag(FileAttributes.Hidden))
                             {
                                 continue;
@@ -306,7 +323,10 @@ public class FileScanner : IFileScanner
                                 continue;
                             }
 
-                            dirQueue.Enqueue(subDir);
+                            if (visitedDirs.Add(dirInfo.FullName))
+                            {
+                                dirQueue.Enqueue(dirInfo.FullName);
+                            }
                         }
                         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
                         {

@@ -14,7 +14,7 @@ public partial class MainWindowViewModel : ObservableObject
     private readonly NavigationService _navigationService;
 
     [ObservableProperty]
-    private string _applicationTitle = "DuplicateSlayer";
+    private string _applicationTitle = "Duplicate File Cleaner (Yinelenen Dosya Temizleyici)";
 
     [ObservableProperty]
     private string _statusMessage = "Hazır";

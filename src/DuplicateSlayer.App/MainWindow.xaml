@@ -7,7 +7,7 @@
         xmlns:vm="clr-namespace:DuplicateSlayer.App.ViewModels"
         xmlns:views="clr-namespace:DuplicateSlayer.App.Views"
         mc:Ignorable="d"
-        Title="DuplicateSlayer"
+        Title="Duplicate File Cleaner (Yinelenen Dosya Temizleyici)"
         Icon="app.ico"
         Width="1400" Height="900"
         MinWidth="1100" MinHeight="700"
@@ -24,7 +24,7 @@
 
         <!-- Modern Fluent TitleBar with Minimize, Maximize, and Close (X) buttons -->
         <ui:TitleBar Grid.Row="0"
-                     Title="DuplicateSlayer - Gelişmiş Kopya Bulucu" />
+                     Title="Duplicate File Cleaner — Yinelenen Dosya Temizleyici" />
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
@@ -48,11 +48,11 @@
                 <!-- App Header -->
                 <StackPanel Grid.Row="0" Margin="20,16,20,16">
                     <TextBlock Text="🔍" FontSize="32" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                    <TextBlock Text="DuplicateSlayer" 
+                    <TextBlock Text="Duplicate File Cleaner" 
                                Style="{DynamicResource DsTitleText}"
-                               FontSize="20"
+                               FontSize="18"
                                HorizontalAlignment="Center"/>
-                    <TextBlock Text="Gelişmiş Kopya Bulucu"
+                    <TextBlock Text="Yinelenen Dosya Temizleyici"
                                Style="{DynamicResource DsSubtitleText}"
                                FontSize="11"
                                HorizontalAlignment="Center"

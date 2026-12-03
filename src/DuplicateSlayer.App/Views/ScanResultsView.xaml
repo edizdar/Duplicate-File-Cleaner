@@ -767,17 +767,23 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource DsTextBrush}" FontSize="12" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource DsTextBrush}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
 
-                    <ui:Button Grid.Column="1" Content="📊 Rapor Al" Appearance="Secondary" Padding="14,6" Margin="4,0" CornerRadius="6"
+                    <ui:Button Grid.Column="1" Content="↩️ Geri Al" Appearance="Secondary" Padding="12,6" Margin="4,0" CornerRadius="6"
+                               Command="{Binding UndoLastActionCommand}" ToolTip="Son silme/taşıma/hard link işlemini geri al"/>
+                    <ui:Button Grid.Column="2" Content="🧹 Boş Klasörleri Temizle" Appearance="Secondary" Padding="12,6" Margin="4,0" CornerRadius="6"
+                               Command="{Binding CleanEmptyFoldersCommand}" ToolTip="Silme/taşıma sonrası boş kalan klasörleri temizle"/>
+                    <ui:Button Grid.Column="3" Content="📊 Rapor Al" Appearance="Secondary" Padding="12,6" Margin="4,0" CornerRadius="6"
                                Command="{Binding ExportReportCommand}"/>
-                    <ui:Button Grid.Column="2" Content="🔗 Hard Link Yap" Appearance="Secondary" Padding="14,6" Margin="4,0" CornerRadius="6"
+                    <ui:Button Grid.Column="4" Content="🔗 Hard Link Yap" Appearance="Secondary" Padding="12,6" Margin="4,0" CornerRadius="6"
                                Command="{Binding CreateHardLinksCommand}"/>
-                    <ui:Button Grid.Column="3" Content="📦 Klasöre Taşı" Appearance="Caution" Padding="14,6" Margin="4,0" CornerRadius="6"
+                    <ui:Button Grid.Column="5" Content="📦 Klasöre Taşı" Appearance="Caution" Padding="12,6" Margin="4,0" CornerRadius="6"
                                Command="{Binding MoveSelectedCommand}"/>
-                    <ui:Button Grid.Column="4" Content="🗑️ Seçilenleri Sil (Çöp Kutusu)" Appearance="Danger" Padding="18,8" Margin="4,0" CornerRadius="6"
+                    <ui:Button Grid.Column="6" Content="🗑️ Seçilenleri Sil (Çöp Kutusu)" Appearance="Danger" Padding="16,8" Margin="4,0" CornerRadius="6"
                                FontWeight="SemiBold" Command="{Binding DeleteSelectedCommand}"/>
                 </Grid>
             </Border>

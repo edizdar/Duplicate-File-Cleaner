@@ -14,7 +14,13 @@ namespace DuplicateSlayer.App.Services;
 /// </summary>
 public static class ThumbnailService
 {
+    private const int MaxCacheEntries = 1000;
     private static readonly ConcurrentDictionary<string, ImageSource?> _cache = new(StringComparer.OrdinalIgnoreCase);
+
+    public static void ClearCache()
+    {
+        _cache.Clear();
+    }
 
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -75,6 +81,10 @@ public static class ThumbnailService
 
             if (thumbnail != null)
             {
+                if (_cache.Count >= MaxCacheEntries)
+                {
+                    _cache.Clear();
+                }
                 _cache[cacheKey] = thumbnail;
             }
 
@@ -95,7 +105,7 @@ public static class ThumbnailService
             bitmap.UriSource = new Uri(filePath, UriKind.Absolute);
             bitmap.DecodePixelWidth = targetSize;
             bitmap.CacheOption = BitmapCacheOption.OnLoad; // Crucial: releases disk lock!
-            bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache | BitmapCreateOptions.DelayCreation;
+            bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
             bitmap.EndInit();
             bitmap.Freeze();
             return bitmap;
@@ -109,10 +119,11 @@ public static class ThumbnailService
     private static ImageSource? LoadShellThumbnail(string filePath, int targetSize)
     {
         IntPtr hBitmap = IntPtr.Zero;
+        IShellItemImageFactory? factory = null;
         try
         {
             var riid = new Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"); // IShellItemImageFactory
-            int hr = SHCreateItemFromParsingName(filePath, IntPtr.Zero, ref riid, out var factory);
+            int hr = SHCreateItemFromParsingName(filePath, IntPtr.Zero, ref riid, out factory);
             if (hr != 0 || factory == null)
                 return null;
 
@@ -146,6 +157,10 @@ public static class ThumbnailService
             if (hBitmap != IntPtr.Zero)
             {
                 DeleteObject(hBitmap);
+            }
+            if (factory != null)
+            {
+                Marshal.ReleaseComObject(factory);
             }
         }
     }

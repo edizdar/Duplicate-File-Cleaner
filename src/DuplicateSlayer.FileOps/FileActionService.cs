@@ -479,11 +479,11 @@ public sealed class FileActionService : IFileHandler
                 action();
                 return;
             }
-            catch (IOException ex) when (attempt < maxRetries)
+            catch (IOException) when (attempt < maxRetries)
             {
                 Thread.Sleep(delayMs * attempt);
             }
-            catch (UnauthorizedAccessException ex) when (attempt < maxRetries)
+            catch (UnauthorizedAccessException) when (attempt < maxRetries)
             {
                 Thread.Sleep(delayMs * attempt);
             }
@@ -509,11 +509,11 @@ public sealed class FileActionService : IFileHandler
                 action();
                 return;
             }
-            catch (IOException ex) when (attempt < maxRetries)
+            catch (IOException) when (attempt < maxRetries)
             {
                 await Task.Delay(delayMs * attempt, ct).ConfigureAwait(false);
             }
-            catch (UnauthorizedAccessException ex) when (attempt < maxRetries)
+            catch (UnauthorizedAccessException) when (attempt < maxRetries)
             {
                 await Task.Delay(delayMs * attempt, ct).ConfigureAwait(false);
             }
