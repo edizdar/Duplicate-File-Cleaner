@@ -39,9 +39,19 @@ public partial class SettingsViewModel : ObservableObject
     private string _formattedCacheSize = "Hesaplanıyor...";
 
     [ObservableProperty]
-    private string _appVersion = "1.0.0";
+    private string _appVersion = "1.1.0";
 
     public string[] AvailableLanguages => new[] { "Türkçe", "English" };
+
+    [RelayCommand]
+    private void OpenDeveloperWebsite()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://www.eroldizdar.tr") { UseShellExecute = true });
+        }
+        catch { }
+    }
 
     [RelayCommand]
     private async Task ClearCacheAsync()

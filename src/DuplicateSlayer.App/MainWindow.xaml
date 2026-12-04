@@ -229,8 +229,10 @@
                                VerticalAlignment="Center"/>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <ui:Button Content="📋" ToolTip="Tarama Geçmişi" Appearance="Secondary" Margin="4,0" Padding="8,6" CornerRadius="6"/>
-                        <ui:Button Content="❓" ToolTip="Yardım" Appearance="Secondary" Margin="4,0" Padding="8,6" CornerRadius="6"/>
+                        <ui:Button Content="📋" ToolTip="Tarama Geçmişi" Appearance="Secondary" Margin="4,0" Padding="8,6" CornerRadius="6"
+                                   Command="{Binding ShowScanHistoryCommand}"/>
+                        <ui:Button Content="❓" ToolTip="Yardım ve Hakkında" Appearance="Secondary" Margin="4,0" Padding="8,6" CornerRadius="6"
+                                   Command="{Binding ShowHelpCommand}"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -290,7 +292,7 @@
                                VerticalAlignment="Center"/>
 
                     <TextBlock Grid.Column="1" 
-                               Text="v1.0.0" 
+                               Text="v1.1.0 • Erol Dizdar" 
                                Style="{DynamicResource DsBodyText}"
                                FontSize="10"
                                VerticalAlignment="Center"
@@ -308,5 +310,117 @@
             </Border>
         </Grid>
     </Grid>
+
+        <!-- HELP & ABOUT MODAL OVERLAY -->
+        <Border Grid.Row="1" Background="#CC11111B" Panel.ZIndex="999" Padding="32"
+                Visibility="{Binding IsHelpOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Border Style="{DynamicResource DsCard}" MaxWidth="640" Padding="24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="❓ Yardım &amp; Hakkında" Style="{DynamicResource DsTitleText}" FontSize="20"/>
+                            <TextBlock Text="Duplicate File Cleaner (Yinelenen Dosya Temizleyici) v1.1.0" Style="{DynamicResource DsSubtitleText}" FontSize="12"/>
+                        </StackPanel>
+                        <ui:Button Grid.Column="1" Content="✕ Kapat" Appearance="Secondary" Padding="12,6" CornerRadius="6"
+                                   Command="{Binding CloseHelpCommand}"/>
+                    </Grid>
+
+                    <Border Background="{DynamicResource DsSurface0Brush}" CornerRadius="8" Padding="14" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="🚀 Hızlı Kullanım İpuçları" FontWeight="SemiBold" Foreground="{DynamicResource DsTextBrush}" Margin="0,0,0,8"/>
+                            <TextBlock Text="• Tarama Ayarları: Sürücü veya klasör seçip tarama modunu (Hızlı, Görsel, Ses, Video, Belge) belirleyin." Style="{DynamicResource DsBodyText}" TextWrapping="Wrap" Margin="0,2"/>
+                            <TextBlock Text="• Görseller: Farklı çözünürlük, format (PNG/JPG/WEBP) ve 90°/180°/270° döndürülmüş kopyaları yakalar." Style="{DynamicResource DsBodyText}" TextWrapping="Wrap" Margin="0,2"/>
+                            <TextBlock Text="• Video &amp; Ses: FFmpeg kuruluysa video kareleri ve akustik parmak iziyle farklı format/boyutları eşleştirir." Style="{DynamicResource DsBodyText}" TextWrapping="Wrap" Margin="0,2"/>
+                            <TextBlock Text="• Güvenlik: Silme öncesi tüm grubu silme uyarısı verir; ↩️ Geri Al ile son işlem geri alınabilir." Style="{DynamicResource DsBodyText}" TextWrapping="Wrap" Margin="0,2"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{DynamicResource DsSurface0Brush}" CornerRadius="8" Padding="14">
+                        <StackPanel>
+                            <TextBlock Text="👨‍💻 Geliştirici: Erol Dizdar" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource DsTextBrush}" Margin="0,0,0,8"/>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Button Content="🌐 https://www.eroldizdar.tr" Appearance="Primary" Padding="12,6" Margin="0,0,8,0" CornerRadius="6"
+                                           Command="{Binding OpenUrlCommand}" CommandParameter="https://www.eroldizdar.tr"/>
+                                <ui:Button Content="🐙 GitHub Deposu" Appearance="Secondary" Padding="12,6" CornerRadius="6"
+                                           Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/edizdar/Duplicate-File-Cleaner"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- SCAN HISTORY MODAL OVERLAY -->
+        <Border Grid.Row="1" Background="#CC11111B" Panel.ZIndex="999" Padding="32"
+                Visibility="{Binding IsHistoryOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Border Style="{DynamicResource DsCard}" Width="720" MaxHeight="560" Padding="24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="📋 Tarama Geçmişi" Style="{DynamicResource DsTitleText}" FontSize="20"/>
+                            <TextBlock Text="Geçmişte tamamlanan tarama oturumları" Style="{DynamicResource DsSubtitleText}" FontSize="12"/>
+                        </StackPanel>
+                        <ui:Button Grid.Column="1" Content="✕ Kapat" Appearance="Secondary" Padding="12,6" CornerRadius="6"
+                                   Command="{Binding CloseHistoryCommand}"/>
+                    </Grid>
+
+                    <!-- Empty History State -->
+                    <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,24"
+                                Visibility="{Binding ScanHistory.Count, Converter={StaticResource CountToVisibilityConverter}, ConverterParameter=inverse}">
+                        <TextBlock Text="📭" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock Text="Henüz kaydedilmiş bir tarama geçmişi yok." Style="{DynamicResource DsSubtitleText}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- History List -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding ScanHistory.Count, Converter={StaticResource CountToVisibilityConverter}}">
+                        <ItemsControl ItemsSource="{Binding ScanHistory}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource DsSurface0Brush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding StartTime, StringFormat='📅 {0:yyyy-MM-dd HH:mm}'}" FontWeight="SemiBold" Foreground="{DynamicResource DsTextBrush}"/>
+                                                <TextBlock Text="{Binding TotalFilesScanned, StringFormat='Taranan Dosya: {0:N0}'}" Style="{DynamicResource DsBodyText}" FontSize="11"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding TotalDuplicatesFound, StringFormat='🔁 {0:N0} kopya'}"
+                                                       Foreground="{DynamicResource DsPeachBrush}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding State}"
+                                                       Foreground="{DynamicResource DsGreenBrush}" FontSize="11" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <ui:Button Content="🚀 Yeni Tarama Başlat" Appearance="Primary" Padding="14,7" CornerRadius="6"
+                                   Command="{Binding NavigateToCommand}" CommandParameter="scan-setup"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Border>
     </Grid>
 </ui:FluentWindow>

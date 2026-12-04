@@ -108,6 +108,14 @@ Duplicate-File-Cleaner/
 
 ---
 
+## 👨‍💻 Geliştirici / Developer
+
+- **Geliştirici:** Erol Dizdar
+- **Web:** [https://www.eroldizdar.tr](https://www.eroldizdar.tr)
+- **GitHub:** [https://github.com/edizdar/Duplicate-File-Cleaner](https://github.com/edizdar/Duplicate-File-Cleaner)
+
+---
+
 ## 📄 Lisans
 
 Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır. Özgürce kullanabilir, geliştirebilir ve paylaşabilirsiniz.

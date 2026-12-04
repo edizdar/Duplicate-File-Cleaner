@@ -9,6 +9,8 @@
     <AssemblyName>DuplicateFileCleaner</AssemblyName>
     <Product>Duplicate File Cleaner (Yinelenen Dosya Temizleyici)</Product>
     <Title>Duplicate File Cleaner (Yinelenen Dosya Temizleyici)</Title>
+    <Authors>Erol Dizdar</Authors>
+    <Company>Erol Dizdar</Company>
     <Description>Modern, hızlı ve güvenli yinelenen dosya bulma ve temizleme uygulaması.</Description>
     <Version>1.1.0</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>

@@ -146,6 +146,13 @@
                     <TextBlock Text="Yinelenen Dosya Temizleyici" 
                                Style="{DynamicResource DsBodyText}"
                                HorizontalAlignment="Center" Margin="0,2"/>
+                    <TextBlock Text="Geliştirici: Erol Dizdar"
+                               Foreground="{DynamicResource DsTextBrush}" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" Margin="0,8,0,4"/>
+                    <ui:Button Content="🌐 Web: https://www.eroldizdar.tr"
+                               Appearance="Secondary" Padding="12,5" CornerRadius="6"
+                               HorizontalAlignment="Center"
+                               Command="{Binding OpenDeveloperWebsiteCommand}"/>
                 </StackPanel>
             </Border>
 
