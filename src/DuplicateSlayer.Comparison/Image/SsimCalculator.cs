@@ -52,10 +52,12 @@ public static class SsimCalculator
     private static byte[] PrepareGrayscaleBuffer(MagickImage source)
     {
         using var clone = source.Clone();
+        clone.AutoOrient();
         clone.ColorSpace = ColorSpace.Gray;
         clone.Resize(new MagickGeometry(StandardSize, StandardSize) { IgnoreAspectRatio = true });
 
         var buffer = new byte[StandardSize * StandardSize];
+        double scale = 255.0 / Quantum.Max;
         using var pixels = clone.GetPixels();
 
         for (int y = 0; y < StandardSize; y++)
@@ -63,8 +65,8 @@ public static class SsimCalculator
             for (int x = 0; x < StandardSize; x++)
             {
                 var color = pixels.GetPixel(x, y).ToColor();
-                // 8-bit gray luminance
-                byte gray = color != null ? (byte)Math.Clamp(color.R / 257.0, 0, 255) : (byte)0;
+                // Normalize accurately for both Q8 (Quantum.Max=255) and Q16 (Quantum.Max=65535)
+                byte gray = color != null ? (byte)Math.Clamp(Math.Round(color.R * scale), 0, 255) : (byte)0;
                 buffer[y * StandardSize + x] = gray;
             }
         }

@@ -101,36 +101,52 @@ public class TagCompareService
         ArgumentNullException.ThrowIfNull(tag1);
         ArgumentNullException.ThrowIfNull(tag2);
 
-        double titleSim = StringSimilarity(NormalizeString(tag1.Title), NormalizeString(tag2.Title));
-        double artistSim = StringSimilarity(NormalizeString(tag1.Artist), NormalizeString(tag2.Artist));
-        double albumSim = StringSimilarity(NormalizeString(tag1.Album), NormalizeString(tag2.Album));
-        double durationSim = CalculateDurationSimilarity(tag1.Duration, tag2.Duration, MaxDurationToleranceSeconds);
+        string normTitle1 = NormalizeString(tag1.Title);
+        string normTitle2 = NormalizeString(tag2.Title);
+        string normArtist1 = NormalizeString(tag1.Artist);
+        string normArtist2 = NormalizeString(tag2.Artist);
+        string normAlbum1 = NormalizeString(tag1.Album);
+        string normAlbum2 = NormalizeString(tag2.Album);
 
-        // Adjust weights dynamically if album information is completely missing on both sides
-        double effectiveTitleWeight = TitleWeight;
-        double effectiveArtistWeight = ArtistWeight;
-        double effectiveAlbumWeight = AlbumWeight;
-        double effectiveDurationWeight = DurationWeight;
-
-        if (string.IsNullOrEmpty(tag1.Album) && string.IsNullOrEmpty(tag2.Album))
+        // Critical safety check: two untagged files MUST NOT match as 100% duplicates!
+        bool hasTitle = !string.IsNullOrEmpty(normTitle1) && !string.IsNullOrEmpty(normTitle2);
+        bool hasArtist = !string.IsNullOrEmpty(normArtist1) && !string.IsNullOrEmpty(normArtist2);
+        if (!hasTitle && !hasArtist)
         {
-            effectiveTitleWeight += effectiveAlbumWeight * 0.6;
-            effectiveArtistWeight += effectiveAlbumWeight * 0.4;
-            effectiveAlbumWeight = 0.0;
+            return 0.0;
         }
 
-        double totalWeight = effectiveTitleWeight + effectiveArtistWeight + effectiveAlbumWeight + effectiveDurationWeight;
+        double weightedSum = 0.0;
+        double totalWeight = 0.0;
+
+        if (!string.IsNullOrEmpty(normTitle1) || !string.IsNullOrEmpty(normTitle2))
+        {
+            weightedSum += StringSimilarity(normTitle1, normTitle2) * TitleWeight;
+            totalWeight += TitleWeight;
+        }
+
+        if (!string.IsNullOrEmpty(normArtist1) || !string.IsNullOrEmpty(normArtist2))
+        {
+            weightedSum += StringSimilarity(normArtist1, normArtist2) * ArtistWeight;
+            totalWeight += ArtistWeight;
+        }
+
+        if (!string.IsNullOrEmpty(normAlbum1) || !string.IsNullOrEmpty(normAlbum2))
+        {
+            weightedSum += StringSimilarity(normAlbum1, normAlbum2) * AlbumWeight;
+            totalWeight += AlbumWeight;
+        }
+
+        double durationSim = CalculateDurationSimilarity(tag1.Duration, tag2.Duration, MaxDurationToleranceSeconds);
+        weightedSum += durationSim * DurationWeight;
+        totalWeight += DurationWeight;
+
         if (totalWeight <= 0)
         {
             return 0.0;
         }
 
-        double composite = (titleSim * effectiveTitleWeight) +
-                           (artistSim * effectiveArtistWeight) +
-                           (albumSim * effectiveAlbumWeight) +
-                           (durationSim * effectiveDurationWeight);
-
-        return Math.Clamp(composite / totalWeight, 0.0, 100.0);
+        return Math.Clamp(weightedSum / totalWeight, 0.0, 100.0);
     }
 
     /// <summary>
@@ -160,11 +176,6 @@ public class TagCompareService
     /// <returns>Percentage similarity.</returns>
     public static double StringSimilarity(string s1, string s2)
     {
-        if (string.IsNullOrEmpty(s1) && string.IsNullOrEmpty(s2))
-        {
-            return 100.0;
-        }
-
         if (string.IsNullOrEmpty(s1) || string.IsNullOrEmpty(s2))
         {
             return 0.0;

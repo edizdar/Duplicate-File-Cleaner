@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using DuplicateSlayer.Comparison.Hashing;
 using DuplicateSlayer.Core.Enums;
 using DuplicateSlayer.Core.Interfaces;
 using DuplicateSlayer.Core.Models;
@@ -53,13 +54,14 @@ public class AudioCompareService : IFileComparer
         double threshold = profile.AudioSimilarityThreshold > 0 ? profile.AudioSimilarityThreshold : 85.0;
 
         // -------------------------------------------------------------
-        // Step 1: Extract Audio Metadata in Parallel
+        // Step 1: Extract Audio Metadata & Acoustic Fingerprints in Parallel
         // -------------------------------------------------------------
         long totalCount = audioFiles.Count;
         long processedCount = 0;
         using var throttle = new SemaphoreSlim(_maxDegreeOfParallelism, _maxDegreeOfParallelism);
 
         var tagLookup = new ConcurrentDictionary<Guid, AudioTagInfo>();
+        var fpLookup = new ConcurrentDictionary<Guid, AcousticFingerprint>();
 
         var extractionTasks = audioFiles.Select(async file =>
         {
@@ -74,6 +76,13 @@ public class AudioCompareService : IFileComparer
                     file.AudioBitrate = tagInfo.Bitrate;
                     file.MediaDuration = tagInfo.Duration;
                     tagLookup[file.Id] = tagInfo;
+                }
+
+                // Compute format/bitrate/tag-independent acoustic fingerprint
+                var fp = await Task.Run(() => AcousticFingerprintService.ComputeFingerprint(file.FullPath, ct), ct).ConfigureAwait(false);
+                if (fp != null)
+                {
+                    fpLookup[file.Id] = fp;
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -91,7 +100,7 @@ public class AudioCompareService : IFileComparer
                         CurrentFile: file.FullPath,
                         ProcessedFiles: current,
                         TotalFiles: totalCount,
-                        CurrentPhase: "Extracting audio metadata and tags",
+                        CurrentPhase: "Extracting audio metadata and acoustic fingerprints",
                         PercentComplete: percent,
                         BytesProcessed: current,
                         TotalBytes: totalCount,
@@ -104,9 +113,11 @@ public class AudioCompareService : IFileComparer
         ct.ThrowIfCancellationRequested();
 
         // -------------------------------------------------------------
-        // Step 2: Compare Audio Files and Cluster Matches
+        // Step 2: Compare Audio Files (Acoustic Fingerprint + Safe Tag Fallback)
         // -------------------------------------------------------------
-        var validFiles = audioFiles.Where(f => tagLookup.ContainsKey(f.Id)).ToList();
+        var validFiles = audioFiles
+            .Where(f => fpLookup.ContainsKey(f.Id) || tagLookup.ContainsKey(f.Id))
+            .ToList();
         if (validFiles.Count < 2)
         {
             return [];
@@ -116,7 +127,7 @@ public class AudioCompareService : IFileComparer
             CurrentFile: string.Empty,
             ProcessedFiles: validFiles.Count,
             TotalFiles: totalCount,
-            CurrentPhase: "Matching audio metadata and durations",
+            CurrentPhase: "Matching audio acoustic fingerprints and tags",
             PercentComplete: 65.0,
             BytesProcessed: validFiles.Count,
             TotalBytes: totalCount));
@@ -127,21 +138,49 @@ public class AudioCompareService : IFileComparer
         for (int i = 0; i < validFiles.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
-            var tagA = tagLookup[validFiles[i].Id];
+            tagLookup.TryGetValue(validFiles[i].Id, out var tagA);
+            fpLookup.TryGetValue(validFiles[i].Id, out var fpA);
 
             for (int j = i + 1; j < validFiles.Count; j++)
             {
-                var tagB = tagLookup[validFiles[j].Id];
+                tagLookup.TryGetValue(validFiles[j].Id, out var tagB);
+                fpLookup.TryGetValue(validFiles[j].Id, out var fpB);
 
-                // Quick duration rejection: if durations differ by more than tolerance, skip expensive string fuzzy checks
-                double durationDiff = Math.Abs((tagA.Duration - tagB.Duration).TotalSeconds);
-                if (durationDiff > _tagComparer.MaxDurationToleranceSeconds)
+                // Quick duration rejection when both durations are known
+                if (tagA != null && tagB != null && tagA.Duration > TimeSpan.Zero && tagB.Duration > TimeSpan.Zero)
                 {
-                    continue;
+                    double durationDiff = Math.Abs((tagA.Duration - tagB.Duration).TotalSeconds);
+                    if (durationDiff > _tagComparer.MaxDurationToleranceSeconds)
+                    {
+                        continue;
+                    }
                 }
 
-                double score = _tagComparer.CompareTags(tagA, tagB);
-                if (score >= threshold)
+                double score = 0.0;
+
+                // Primary: Format-, bitrate-, and tag-independent acoustic fingerprint comparison
+                if (fpA != null && fpB != null)
+                {
+                    // Acoustic fingerprint bit-agreement threshold: random audio averages ~50%,
+                    // same audio across MP3/FLAC/WAV/bitrate changes typically scores 72%-100%.
+                    double acousticSim = AcousticFingerprintService.Compare(fpA, fpB);
+                    double acousticThreshold = Math.Clamp(threshold - 12.0, 68.0, 90.0);
+                    if (acousticSim >= acousticThreshold)
+                    {
+                        score = acousticSim;
+                    }
+                }
+                else if (tagA != null && tagB != null)
+                {
+                    // Fallback: Safe metadata tag comparison (returns 0.0 for untagged files)
+                    double tagSim = _tagComparer.CompareTags(tagA, tagB);
+                    if (tagSim >= threshold)
+                    {
+                        score = tagSim;
+                    }
+                }
+
+                if (score > 0.0)
                 {
                     dsu.Union(i, j);
                     similarityScores[(i, j)] = score;

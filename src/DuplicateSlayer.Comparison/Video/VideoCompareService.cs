@@ -1,9 +1,13 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
+using DuplicateSlayer.Comparison.Audio;
 using DuplicateSlayer.Comparison.Hashing;
+using DuplicateSlayer.Comparison.Image;
 using DuplicateSlayer.Core.Enums;
 using DuplicateSlayer.Core.Interfaces;
 using DuplicateSlayer.Core.Models;
+using ImageMagick;
 
 namespace DuplicateSlayer.Comparison.Video;
 
@@ -133,7 +137,7 @@ public class VideoCompareService : IFileComparer
         }
 
         // -------------------------------------------------------------
-        // Step 2: Extract Video Metadata (Duration, Resolution, Codec)
+        // Step 2: Extract Video Metadata & Visual Keyframe Fingerprints
         // -------------------------------------------------------------
         var remainingCandidates = videoFiles.Where(f => !matchedFileIds.Contains(f.Id)).ToList();
         if (remainingCandidates.Count < 2)
@@ -141,7 +145,9 @@ public class VideoCompareService : IFileComparer
             return duplicateGroups;
         }
 
+        string? ffmpegPath = AcousticFingerprintService.FindFfmpegPath();
         var metadataLookup = new ConcurrentDictionary<Guid, VideoMetadata>();
+        var frameHashLookup = new ConcurrentDictionary<Guid, (ulong PHash, ulong DHash)[]>();
 
         var metadataTasks = remainingCandidates.Select(async file =>
         {
@@ -157,6 +163,18 @@ public class VideoCompareService : IFileComparer
                     file.ImageWidth = meta.Width;
                     file.ImageHeight = meta.Height;
                     metadataLookup[file.Id] = meta;
+                }
+
+                // Extract multi-keyframe perceptual hashes via FFmpeg (cross-resolution & cross-format)
+                if (ffmpegPath != null)
+                {
+                    double durationSec = meta?.Duration.TotalSeconds ?? 0;
+                    var frameHashes = await Task.Run(
+                        () => ExtractKeyframeHashes(ffmpegPath, file.FullPath, durationSec, ct), ct).ConfigureAwait(false);
+                    if (frameHashes is { Length: > 0 })
+                    {
+                        frameHashLookup[file.Id] = frameHashes;
+                    }
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -174,7 +192,9 @@ public class VideoCompareService : IFileComparer
                         CurrentFile: file.FullPath,
                         ProcessedFiles: current,
                         TotalFiles: totalCount,
-                        CurrentPhase: "Extracting video metadata (resolution and duration)",
+                        CurrentPhase: ffmpegPath != null
+                            ? "Extracting video keyframes & visual hashes"
+                            : "Extracting video metadata (resolution and duration)",
                         PercentComplete: percent,
                         BytesProcessed: current,
                         TotalBytes: totalCount,
@@ -187,31 +207,69 @@ public class VideoCompareService : IFileComparer
         ct.ThrowIfCancellationRequested();
 
         // -------------------------------------------------------------
-        // Step 3: Compare Remaining Videos by Duration + Resolution
+        // Step 3: Compare Remaining Videos by Keyframe Perceptual Hashes
         // -------------------------------------------------------------
-        var validCandidates = remainingCandidates.Where(f => metadataLookup.ContainsKey(f.Id)).ToList();
+        var validCandidates = remainingCandidates
+            .Where(f => frameHashLookup.ContainsKey(f.Id) || metadataLookup.ContainsKey(f.Id))
+            .ToList();
         if (validCandidates.Count < 2)
         {
             return duplicateGroups;
         }
 
+        double threshold = profile.ImageSimilarityThreshold > 0 ? profile.ImageSimilarityThreshold : 85.0;
         var dsu = new DisjointSet(validCandidates.Count);
         var similarityScores = new ConcurrentDictionary<(int, int), double>();
 
         for (int i = 0; i < validCandidates.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
-            var metaA = metadataLookup[validCandidates[i].Id];
+            var fileA = validCandidates[i];
+            metadataLookup.TryGetValue(fileA.Id, out var metaA);
+            frameHashLookup.TryGetValue(fileA.Id, out var framesA);
 
             for (int j = i + 1; j < validCandidates.Count; j++)
             {
-                var metaB = metadataLookup[validCandidates[j].Id];
+                var fileB = validCandidates[j];
+                metadataLookup.TryGetValue(fileB.Id, out var metaB);
+                frameHashLookup.TryGetValue(fileB.Id, out var framesB);
 
-                double score = CalculateVideoSimilarity(metaA, metaB);
-                if (score >= 85.0)
+                // Quick duration pre-filter when both durations are known (allow up to 5s trim/encoding diff)
+                if (metaA != null && metaB != null && metaA.Duration > TimeSpan.Zero && metaB.Duration > TimeSpan.Zero)
                 {
-                    dsu.Union(i, j);
-                    similarityScores[(i, j)] = score;
+                    double durationDiff = Math.Abs((metaA.Duration - metaB.Duration).TotalSeconds);
+                    double maxAllowedDiff = Math.Max(5.0, Math.Min(metaA.Duration.TotalSeconds, metaB.Duration.TotalSeconds) * 0.10);
+                    if (durationDiff > maxAllowedDiff)
+                    {
+                        continue;
+                    }
+                }
+
+                // Primary: True visual multi-keyframe perceptual hash comparison (cross-resolution/format/size)
+                if (framesA != null && framesB != null)
+                {
+                    double frameScore = CompareKeyframeHashes(framesA, framesB);
+                    if (frameScore >= threshold)
+                    {
+                        dsu.Union(i, j);
+                        similarityScores[(i, j)] = frameScore;
+                    }
+                }
+                else if (metaA != null && metaB != null)
+                {
+                    // Safe fallback when FFmpeg is unavailable: NEVER group unrelated videos by duration+resolution alone!
+                    // Only match if base filename (ignoring extension) is identical AND duration is within 1.5 seconds.
+                    string baseNameA = Path.GetFileNameWithoutExtension(fileA.FileName);
+                    string baseNameB = Path.GetFileNameWithoutExtension(fileB.FileName);
+                    double durationDiff = Math.Abs((metaA.Duration - metaB.Duration).TotalSeconds);
+                    if (!string.IsNullOrWhiteSpace(baseNameA) &&
+                        string.Equals(baseNameA, baseNameB, StringComparison.OrdinalIgnoreCase) &&
+                        durationDiff <= 1.5)
+                    {
+                        double safeScore = Math.Max(85.0, 100.0 - (durationDiff * 5.0));
+                        dsu.Union(i, j);
+                        similarityScores[(i, j)] = safeScore;
+                    }
                 }
             }
         }
@@ -364,17 +422,103 @@ public class VideoCompareService : IFileComparer
     }
 
     /// <summary>
-    /// Placeholder for frame-based visual comparison.
+    /// Compares two videos visually by extracting multi-point keyframes via FFmpeg and computing perceptual hashes.
+    /// Catches duplicates across different resolutions, formats, codecs, and bitrates.
     /// </summary>
-    /// <remarks>
-    /// TODO: Integrate FFmpeg / libavcodec to extract keyframes at 10%, 50%, and 90% of duration,
-    /// compute perceptual hashes for each keyframe using <see cref="Image.PerceptualHasher"/>,
-    /// and compute average keyframe similarity for content-independent detection (e.g. re-encoded clips).
-    /// </remarks>
     public static Task<double> CompareKeyframesAsync(string videoPath1, string videoPath2, CancellationToken ct = default)
     {
-        // Future integration: invoke ffmpeg CLI or native bindings to extract frames to memory streams
-        return Task.FromResult(0.0);
+        return Task.Run(() =>
+        {
+            string? ffmpegPath = AcousticFingerprintService.FindFfmpegPath();
+            if (ffmpegPath == null) return 0.0;
+
+            var meta1 = ExtractVideoMetadata(videoPath1);
+            var meta2 = ExtractVideoMetadata(videoPath2);
+            var frames1 = ExtractKeyframeHashes(ffmpegPath, videoPath1, meta1?.Duration.TotalSeconds ?? 0, ct);
+            var frames2 = ExtractKeyframeHashes(ffmpegPath, videoPath2, meta2?.Duration.TotalSeconds ?? 0, ct);
+
+            if (frames1 == null || frames2 == null || frames1.Length == 0 || frames2.Length == 0)
+            {
+                return 0.0;
+            }
+
+            return CompareKeyframeHashes(frames1, frames2);
+        }, ct);
+    }
+
+    /// <summary>
+    /// Compares two arrays of keyframe (pHash, dHash) signatures and returns average similarity (0.0 to 100.0).
+    /// </summary>
+    public static double CompareKeyframeHashes((ulong PHash, ulong DHash)[] framesA, (ulong PHash, ulong DHash)[] framesB)
+    {
+        int count = Math.Min(framesA.Length, framesB.Length);
+        if (count == 0) return 0.0;
+
+        double total = 0.0;
+        for (int i = 0; i < count; i++)
+        {
+            double pSim = PerceptualHasher.Similarity(framesA[i].PHash, framesB[i].PHash);
+            double dSim = DifferenceHasher.Similarity(framesA[i].DHash, framesB[i].DHash);
+            total += (0.60 * pSim) + (0.40 * dSim);
+        }
+
+        return total / count;
+    }
+
+    private static (ulong PHash, ulong DHash)[]? ExtractKeyframeHashes(
+        string ffmpegPath,
+        string filePath,
+        double durationSeconds,
+        CancellationToken ct)
+    {
+        double[] timestamps = durationSeconds >= 3.0
+            ? [durationSeconds * 0.15, durationSeconds * 0.35, durationSeconds * 0.55, durationSeconds * 0.75, durationSeconds * 0.90]
+            : [0.5];
+
+        var results = new List<(ulong PHash, ulong DHash)>(timestamps.Length);
+
+        foreach (double ts in timestamps)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                string seekArg = ts.ToString("F2", CultureInfo.InvariantCulture);
+                var psi = new ProcessStartInfo
+                {
+                    FileName = ffmpegPath,
+                    Arguments = $"-v error -ss {seekArg} -i \"{filePath}\" -frames:v 1 -vf scale=64:64 -f image2pipe -vcodec png pipe:1",
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+
+                using var process = Process.Start(psi);
+                if (process == null) continue;
+
+                using var ms = new MemoryStream();
+                process.StandardOutput.BaseStream.CopyTo(ms);
+                if (!process.WaitForExit(10000))
+                {
+                    try { process.Kill(true); } catch { }
+                    continue;
+                }
+
+                byte[] pngBytes = ms.ToArray();
+                if (pngBytes.Length < 64) continue;
+
+                using var img = new MagickImage(pngBytes);
+                ulong pHash = PerceptualHasher.ComputeHash(img);
+                ulong dHash = DifferenceHasher.ComputeHash(img);
+                results.Add((pHash, dHash));
+            }
+            catch
+            {
+                // Skip unreadable frame
+            }
+        }
+
+        return results.Count > 0 ? results.ToArray() : null;
     }
 
     private static TimeSpan? EstimateRemaining(TimeSpan elapsed, long processed, long total)

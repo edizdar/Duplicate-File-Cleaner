@@ -60,7 +60,7 @@ public class ImageCompareService : IFileComparer
         long processedCount = 0;
         using var throttle = new SemaphoreSlim(_maxDegreeOfParallelism, _maxDegreeOfParallelism);
 
-        var hashLookup = new ConcurrentDictionary<Guid, (ulong PHash, ulong DHash)>();
+        var hashLookup = new ConcurrentDictionary<Guid, ImageHashSignature>();
 
         var processingTasks = imageFiles.Select(async file =>
         {
@@ -84,18 +84,46 @@ public class ImageCompareService : IFileComparer
                     }
                 }
 
-                // 2. Decode image and compute perceptual & difference hashes
+                // 2. Decode image, normalize EXIF orientation, and compute multi-orientation hashes
                 using var image = new MagickImage(file.FullPath);
+                image.AutoOrient();
                 if (!file.ImageWidth.HasValue)
                 {
                     file.ImageWidth = (int)image.Width;
                     file.ImageHeight = (int)image.Height;
                 }
 
-                ulong pHash = PerceptualHasher.ComputeHash(image);
-                ulong dHash = DifferenceHasher.ComputeHash(image);
+                // Downscale once to 64x64 grayscale so 0/90/180/270/flip variants are super fast
+                using var small = (MagickImage)image.Clone();
+                small.ColorSpace = ColorSpace.Gray;
+                small.Resize(new MagickGeometry(64, 64) { IgnoreAspectRatio = true });
 
-                hashLookup[file.Id] = (pHash, dHash);
+                ulong p0 = PerceptualHasher.ComputeHash(small);
+                ulong d0 = DifferenceHasher.ComputeHash(small);
+
+                using var rot90 = (MagickImage)small.Clone();
+                rot90.Rotate(90);
+                ulong p90 = PerceptualHasher.ComputeHash(rot90);
+                ulong d90 = DifferenceHasher.ComputeHash(rot90);
+
+                using var rot180 = (MagickImage)small.Clone();
+                rot180.Rotate(180);
+                ulong p180 = PerceptualHasher.ComputeHash(rot180);
+                ulong d180 = DifferenceHasher.ComputeHash(rot180);
+
+                using var rot270 = (MagickImage)small.Clone();
+                rot270.Rotate(270);
+                ulong p270 = PerceptualHasher.ComputeHash(rot270);
+                ulong d270 = DifferenceHasher.ComputeHash(rot270);
+
+                using var flipped = (MagickImage)small.Clone();
+                flipped.Flop();
+                ulong pFlip = PerceptualHasher.ComputeHash(flipped);
+                ulong dFlip = DifferenceHasher.ComputeHash(flipped);
+
+                hashLookup[file.Id] = new ImageHashSignature(
+                    p0, d0,
+                    [(p0, d0, 0), (p90, d90, 90), (p180, d180, 180), (p270, d270, 270), (pFlip, dFlip, -1)]);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or MagickException)
             {
@@ -154,44 +182,64 @@ public class ImageCompareService : IFileComparer
             {
                 var hashB = hashLookup[validFiles[j].Id];
 
-                // Check pHash similarity first
-                double pSim = PerceptualHasher.Similarity(hashA.PHash, hashB.PHash);
+                // Evaluate best visual match across 0°, 90°, 180°, 270°, and horizontal flip
+                double bestCombined = 0.0;
+                int bestOrientation = 0;
 
-                // If pHash meets threshold, or dHash confirms match
-                bool isMatch = pSim >= threshold;
-                if (!isMatch)
+                foreach (var variant in hashB.Variants)
                 {
-                    double dSim = DifferenceHasher.Similarity(hashA.DHash, hashB.DHash);
-                    if (dSim >= threshold)
+                    double pSim = PerceptualHasher.Similarity(hashA.PHash, variant.PHash);
+                    double dSim = DifferenceHasher.Similarity(hashA.DHash, variant.DHash);
+                    // Require both pHash and dHash to contribute to avoid single-hash false positives
+                    double combined = (0.60 * pSim) + (0.40 * dSim);
+                    if (combined > bestCombined)
                     {
-                        isMatch = true;
-                        pSim = Math.Max(pSim, dSim);
+                        bestCombined = combined;
+                        bestOrientation = variant.Orientation;
                     }
                 }
 
-                if (isMatch)
+                if (bestCombined >= threshold)
                 {
                     if (_useSsimVerification)
                     {
                         try
                         {
-                            double ssim = SsimCalculator.CalculateSsim(validFiles[i].FullPath, validFiles[j].FullPath);
-                            if (ssim * 100.0 >= threshold)
+                            double ssim;
+                            if (bestOrientation == 0)
                             {
+                                ssim = SsimCalculator.CalculateSsim(validFiles[i].FullPath, validFiles[j].FullPath);
+                            }
+                            else
+                            {
+                                using var imgA = new MagickImage(validFiles[i].FullPath);
+                                using var imgB = new MagickImage(validFiles[j].FullPath);
+                                imgA.AutoOrient();
+                                imgB.AutoOrient();
+                                if (bestOrientation == -1) imgB.Flop();
+                                else imgB.Rotate(bestOrientation);
+                                ssim = SsimCalculator.CalculateSsim(imgA, imgB);
+                            }
+
+                            // Allow realistic tolerance for JPEG/WhatsApp recompression and resizing
+                            double ssimFloor = Math.Clamp((threshold - 18.0) / 100.0, 0.55, 0.85);
+                            if (ssim >= ssimFloor)
+                            {
+                                double finalScore = (0.5 * bestCombined) + (0.5 * ssim * 100.0);
                                 dsu.Union(i, j);
-                                similarityScores[(i, j)] = ssim * 100.0;
+                                similarityScores[(i, j)] = Math.Clamp(finalScore, 0.0, 100.0);
                             }
                         }
                         catch
                         {
                             dsu.Union(i, j);
-                            similarityScores[(i, j)] = pSim;
+                            similarityScores[(i, j)] = bestCombined;
                         }
                     }
                     else
                     {
                         dsu.Union(i, j);
-                        similarityScores[(i, j)] = pSim;
+                        similarityScores[(i, j)] = bestCombined;
                     }
                 }
             }
@@ -325,4 +373,9 @@ public class ImageCompareService : IFileComparer
             }
         }
     }
+
+    private sealed record ImageHashSignature(
+        ulong PHash,
+        ulong DHash,
+        (ulong PHash, ulong DHash, int Orientation)[] Variants);
 }
