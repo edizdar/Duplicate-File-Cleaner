@@ -14,6 +14,7 @@ public partial class MainWindow : FluentWindow
     public MainWindow()
     {
         InitializeComponent();
+        FitWindowToWorkArea();
 
         var vm = App.Services.GetRequiredService<MainWindowViewModel>();
         DataContext = vm;
@@ -33,5 +34,28 @@ public partial class MainWindow : FluentWindow
 
         // Navigate to dashboard on startup
         nav.NavigateTo("dashboard");
+    }
+
+    /// <summary>
+    /// Ensures the initial window size and position always fit cleanly inside the primary screen's
+    /// DPI-aware work area so the title bar and close buttons are never pushed off-screen.
+    /// </summary>
+    private void FitWindowToWorkArea()
+    {
+        var workArea = SystemParameters.WorkArea;
+        if (workArea.Width <= 0 || workArea.Height <= 0)
+            return;
+
+        double maxInitialWidth = Math.Max(640, workArea.Width * 0.92);
+        double maxInitialHeight = Math.Max(480, workArea.Height * 0.90);
+
+        MinWidth = Math.Min(MinWidth, maxInitialWidth);
+        MinHeight = Math.Min(MinHeight, maxInitialHeight);
+
+        Width = Math.Min(Width, maxInitialWidth);
+        Height = Math.Min(Height, maxInitialHeight);
+
+        Left = Math.Max(workArea.Left, workArea.Left + (workArea.Width - Width) / 2.0);
+        Top = Math.Max(workArea.Top, workArea.Top + (workArea.Height - Height) / 2.0);
     }
 }

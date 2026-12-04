@@ -9,9 +9,9 @@
         mc:Ignorable="d"
         Title="Duplicate File Cleaner (Yinelenen Dosya Temizleyici)"
         Icon="app.ico"
-        Width="1400" Height="900"
-        MinWidth="1100" MinHeight="700"
-        WindowStartupLocation="CenterScreen"
+        Width="1180" Height="720"
+        MinWidth="900" MinHeight="600"
+        WindowStartupLocation="Manual"
         Background="{DynamicResource DsBaseBrush}"
         ExtendsContentIntoTitleBar="True"
         WindowBackdropType="Mica">
