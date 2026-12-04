@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DuplicateSlayer.App.Services;
+using DuplicateSlayer.Core.Helpers;
+using DuplicateSlayer.Core.Interfaces;
 
 namespace DuplicateSlayer.App.ViewModels;
 
@@ -11,6 +13,7 @@ namespace DuplicateSlayer.App.ViewModels;
 public partial class DashboardViewModel : ObservableObject
 {
     private readonly NavigationService _navigationService;
+    private readonly IScanHistoryService? _historyService;
 
     [ObservableProperty]
     private long _totalScans;
@@ -30,21 +33,59 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty]
     private ObservableCollection<QuickStatItem> _quickStats = new();
 
-    public DashboardViewModel(NavigationService navigationService)
+    public DashboardViewModel(
+        NavigationService navigationService,
+        IScanHistoryService? historyService = null)
     {
         _navigationService = navigationService;
-        LoadDashboardData();
+        _historyService = historyService;
+        UpdateStatCards(0, 0, 0, 0);
+        _ = LoadDashboardDataAsync();
     }
 
-    private void LoadDashboardData()
+    private async Task LoadDashboardDataAsync()
     {
-        // Initialize with demo/default data
+        if (_historyService == null) return;
+
+        try
+        {
+            var history = (await _historyService.GetHistoryAsync(50)).ToList();
+            long scans = history.Count;
+            long duplicates = history.Sum(h => h.TotalDuplicatesFound);
+            long spaceBytes = history.Sum(h => h.TotalDuplicateSize);
+
+            TotalScans = scans;
+            TotalDuplicatesFound = duplicates;
+            TotalSpaceSaved = spaceBytes;
+            FormattedSpaceSaved = ByteSizeFormatter.Format(spaceBytes);
+
+            UpdateStatCards(scans, duplicates, spaceBytes, 0);
+
+            RecentScans.Clear();
+            foreach (var h in history.Take(10))
+            {
+                RecentScans.Add(new RecentScanItem(
+                    $"Tarama ({h.TotalFilesScanned:N0} dosya)",
+                    h.StartTime.ToLocalTime(),
+                    (int)h.TotalDuplicatesFound,
+                    h.TotalDuplicateSize,
+                    h.State.ToString()));
+            }
+        }
+        catch
+        {
+            // Keep default stats if DB is unavailable
+        }
+    }
+
+    private void UpdateStatCards(long scans, long duplicates, long spaceBytes, int watchedFolders)
+    {
         QuickStats = new ObservableCollection<QuickStatItem>
         {
-            new("Toplam Tarama", "0", "🔍", "#89B4FA"),
-            new("Bulunan Kopya", "0", "📋", "#F38BA8"),
-            new("Kazanılan Alan", "0 B", "💾", "#A6E3A1"),
-            new("İzlenen Klasör", "0", "👁️", "#F9E2AF")
+            new("Toplam Tarama", scans.ToString("N0"), "🔍", "#89B4FA"),
+            new("Bulunan Kopya", duplicates.ToString("N0"), "📋", "#F38BA8"),
+            new("Kazanılan Alan", ByteSizeFormatter.Format(spaceBytes), "💾", "#A6E3A1"),
+            new("İzlenen Klasör", watchedFolders.ToString("N0"), "👁️", "#F9E2AF")
         };
     }
 

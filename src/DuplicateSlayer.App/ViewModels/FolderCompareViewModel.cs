@@ -91,13 +91,19 @@ public partial class FolderCompareViewModel : ObservableObject
         {
             var results = await Task.Run(async () =>
             {
-                var filesA = Directory.EnumerateFiles(FolderAPath, "*", SearchOption.AllDirectories)
+                var enumOptions = new EnumerationOptions
+                {
+                    IgnoreInaccessible = true,
+                    RecurseSubdirectories = true
+                };
+
+                var filesA = Directory.EnumerateFiles(FolderAPath, "*", enumOptions)
                     .ToDictionary(f => Path.GetRelativePath(FolderAPath, f), StringComparer.OrdinalIgnoreCase);
 
-                var filesB = Directory.EnumerateFiles(FolderBPath, "*", SearchOption.AllDirectories)
+                var filesB = Directory.EnumerateFiles(FolderBPath, "*", enumOptions)
                     .ToDictionary(f => Path.GetRelativePath(FolderBPath, f), StringComparer.OrdinalIgnoreCase);
 
-                var allKeys = filesA.Keys.Union(filesB.Keys).ToList();
+                var allKeys = filesA.Keys.Union(filesB.Keys, StringComparer.OrdinalIgnoreCase).ToList();
                 var items = new List<FolderComparisonItem>();
                 int processed = 0;
 
